@@ -491,8 +491,9 @@ namespace lsp
             );
         }
 
-        void mix3(float *a, const float *b, const float *c,
-                float k1, float k2, float k3, size_t count)
+        void mix3(
+            float *a, const float *b, const float *c,
+            float k1, float k2, float k3, size_t count)
         {
             IF_ARCH_X86(size_t off);
             ARCH_X86_ASM
@@ -524,7 +525,6 @@ namespace lsp
                 __ASM_EMIT("2:")
                 __ASM_EMIT("add             $8, %[count]")
                 __ASM_EMIT("jl              4f")
-                __ASM_EMIT("1:")
                 __ASM_EMIT("vmulps          0x00(%[a],%[off]), %%ymm5, %%ymm0")
                 __ASM_EMIT("vmulps          0x00(%[b],%[off]), %%ymm6, %%ymm2")
                 __ASM_EMIT("vaddps          %%ymm2, %%ymm0, %%ymm0")
@@ -537,7 +537,6 @@ namespace lsp
                 __ASM_EMIT("4:")
                 __ASM_EMIT("add             $4, %[count]")
                 __ASM_EMIT("jl              6f")
-                __ASM_EMIT("1:")
                 __ASM_EMIT("vmulps          0x00(%[a],%[off]), %%xmm5, %%xmm0")
                 __ASM_EMIT("vmulps          0x00(%[b],%[off]), %%xmm6, %%xmm2")
                 __ASM_EMIT("vaddps          %%xmm2, %%xmm0, %%xmm0")
@@ -572,8 +571,101 @@ namespace lsp
             );
         }
 
-        void mix_copy3(float *dst, const float *a, const float *b, const float *c,
-                float k1, float k2, float k3, size_t count)
+        void mix3_fma3(
+            float *a, const float *b, const float *c,
+            float k1, float k2, float k3, size_t count)
+        {
+            IF_ARCH_X86(size_t off);
+            ARCH_X86_ASM
+            (
+                __ASM_EMIT("vbroadcastss    %[k1], %%ymm5")
+                __ASM_EMIT("vbroadcastss    %[k2], %%ymm6")
+                __ASM_EMIT("vbroadcastss    %[k3], %%ymm7")
+                __ASM_EMIT("xor             %[off], %[off]")
+                // 32x blocks
+                __ASM_EMIT("sub             $32, %[count]")
+                __ASM_EMIT("jb              2f")
+                __ASM_EMIT("1:")
+                __ASM_EMIT("vmulps          0x00(%[a],%[off]), %%ymm5, %%ymm0")
+                __ASM_EMIT("vmulps          0x20(%[a],%[off]), %%ymm5, %%ymm1")
+                __ASM_EMIT("vmulps          0x40(%[a],%[off]), %%ymm5, %%ymm2")
+                __ASM_EMIT("vmulps          0x60(%[a],%[off]), %%ymm5, %%ymm3")
+                __ASM_EMIT("vfmadd231ps     0x00(%[b],%[off]), %%ymm6, %%ymm0")
+                __ASM_EMIT("vfmadd231ps     0x20(%[b],%[off]), %%ymm6, %%ymm1")
+                __ASM_EMIT("vfmadd231ps     0x40(%[b],%[off]), %%ymm6, %%ymm2")
+                __ASM_EMIT("vfmadd231ps     0x60(%[b],%[off]), %%ymm6, %%ymm3")
+                __ASM_EMIT("vfmadd231ps     0x00(%[c],%[off]), %%ymm7, %%ymm0")
+                __ASM_EMIT("vfmadd231ps     0x20(%[c],%[off]), %%ymm7, %%ymm1")
+                __ASM_EMIT("vfmadd231ps     0x40(%[c],%[off]), %%ymm7, %%ymm2")
+                __ASM_EMIT("vfmadd231ps     0x60(%[c],%[off]), %%ymm7, %%ymm3")
+                __ASM_EMIT("vmovups         %%ymm0, 0x00(%[a],%[off])")
+                __ASM_EMIT("vmovups         %%ymm1, 0x20(%[a],%[off])")
+                __ASM_EMIT("vmovups         %%ymm2, 0x40(%[a],%[off])")
+                __ASM_EMIT("vmovups         %%ymm3, 0x60(%[a],%[off])")
+                __ASM_EMIT("add             $0x80, %[off]")
+                __ASM_EMIT("sub             $32, %[count]")
+                __ASM_EMIT("jae             1b")
+                // 16x blocks
+                __ASM_EMIT("2:")
+                __ASM_EMIT("add             $16, %[count]")
+                __ASM_EMIT("jl              4f")
+                __ASM_EMIT("vmulps          0x00(%[a],%[off]), %%ymm5, %%ymm0")
+                __ASM_EMIT("vmulps          0x20(%[a],%[off]), %%ymm5, %%ymm1")
+                __ASM_EMIT("vfmadd231ps     0x00(%[b],%[off]), %%ymm6, %%ymm0")
+                __ASM_EMIT("vfmadd231ps     0x20(%[b],%[off]), %%ymm6, %%ymm1")
+                __ASM_EMIT("vfmadd231ps     0x00(%[c],%[off]), %%ymm7, %%ymm0")
+                __ASM_EMIT("vfmadd231ps     0x20(%[c],%[off]), %%ymm7, %%ymm1")
+                __ASM_EMIT("vmovups         %%ymm0, 0x00(%[a],%[off])")
+                __ASM_EMIT("vmovups         %%ymm1, 0x20(%[a],%[off])")
+                __ASM_EMIT("sub             $16, %[count]")
+                __ASM_EMIT("add             $0x40, %[off]")
+                // 8x block
+                __ASM_EMIT("4:")
+                __ASM_EMIT("add             $8, %[count]")
+                __ASM_EMIT("jl              6f")
+                __ASM_EMIT("vmulps          0x00(%[a],%[off]), %%ymm5, %%ymm0")
+                __ASM_EMIT("vfmadd231ps     0x00(%[b],%[off]), %%ymm6, %%ymm0")
+                __ASM_EMIT("vfmadd231ps     0x00(%[c],%[off]), %%ymm7, %%ymm0")
+                __ASM_EMIT("vmovups         %%ymm0, 0x00(%[a],%[off])")
+                __ASM_EMIT("sub             $8, %[count]")
+                __ASM_EMIT("add             $0x20, %[off]")
+                // 4x block
+                __ASM_EMIT("6:")
+                __ASM_EMIT("add             $4, %[count]")
+                __ASM_EMIT("jl              8f")
+                __ASM_EMIT("vmulps          0x00(%[a],%[off]), %%xmm5, %%xmm0")
+                __ASM_EMIT("vfmadd231ps     0x00(%[b],%[off]), %%xmm6, %%xmm0")
+                __ASM_EMIT("vfmadd231ps     0x00(%[c],%[off]), %%xmm7, %%xmm0")
+                __ASM_EMIT("vmovups         %%xmm0, 0x00(%[a],%[off])")
+                __ASM_EMIT("sub             $4, %[count]")
+                __ASM_EMIT("add             $0x10, %[off]")
+                // 1x blocks
+                __ASM_EMIT("8:")
+                __ASM_EMIT("add             $3, %[count]")
+                __ASM_EMIT("jl              10f")
+                __ASM_EMIT("9:")
+                __ASM_EMIT("vmulss          0x00(%[a],%[off]), %%xmm5, %%xmm0")
+                __ASM_EMIT("vfmadd231ss     0x00(%[b],%[off]), %%xmm6, %%xmm0")
+                __ASM_EMIT("vfmadd231ss     0x00(%[c],%[off]), %%xmm7, %%xmm0")
+                __ASM_EMIT("vmovss          %%xmm0, 0x00(%[a],%[off])")
+                __ASM_EMIT("add             $0x04, %[off]")
+                __ASM_EMIT("dec             %[count]")
+                __ASM_EMIT("jge             9b")
+                // End
+                __ASM_EMIT("10:")
+                : [count] "+r" (count),
+                  [off] "=&r" (off)
+                : [a] "r" (a), [b] "r" (b), [c] "r" (c),
+                  [k1] "m" (k1), [k2] "m" (k2), [k3] "m" (k3)
+                : "cc", "memory",
+                  "%xmm0", "%xmm1", "%xmm2", "%xmm3",
+                  "%xmm5", "%xmm6", "%xmm7"
+            );
+        }
+
+        void mix_copy3(
+            float *dst, const float *a, const float *b, const float *c,
+            float k1, float k2, float k3, size_t count)
         {
             IF_ARCH_X86(size_t off);
             ARCH_X86_ASM
@@ -605,7 +697,6 @@ namespace lsp
                 __ASM_EMIT("2:")
                 __ASM_EMIT("add             $8, %[count]")
                 __ASM_EMIT("jl              4f")
-                __ASM_EMIT("1:")
                 __ASM_EMIT("vmulps          0x00(%[a],%[off]), %%ymm5, %%ymm0")
                 __ASM_EMIT("vmulps          0x00(%[b],%[off]), %%ymm6, %%ymm2")
                 __ASM_EMIT("vaddps          %%ymm2, %%ymm0, %%ymm0")
@@ -618,7 +709,6 @@ namespace lsp
                 __ASM_EMIT("4:")
                 __ASM_EMIT("add             $4, %[count]")
                 __ASM_EMIT("jl              6f")
-                __ASM_EMIT("1:")
                 __ASM_EMIT("vmulps          0x00(%[a],%[off]), %%xmm5, %%xmm0")
                 __ASM_EMIT("vmulps          0x00(%[b],%[off]), %%xmm6, %%xmm2")
                 __ASM_EMIT("vaddps          %%xmm2, %%xmm0, %%xmm0")
@@ -653,8 +743,101 @@ namespace lsp
             );
         }
 
-        void mix_add3(float *dst, const float *a, const float *b, const float *c,
-                float k1, float k2, float k3, size_t count)
+        void mix_copy3_fma3(
+            float *dst, const float *a, const float *b, const float *c,
+            float k1, float k2, float k3, size_t count)
+        {
+            IF_ARCH_X86(size_t off);
+            ARCH_X86_ASM
+            (
+                __ASM_EMIT("vbroadcastss    %[k1], %%ymm5")
+                __ASM_EMIT("vbroadcastss    %[k2], %%ymm6")
+                __ASM_EMIT("vbroadcastss    %[k3], %%ymm7")
+                __ASM_EMIT("xor             %[off], %[off]")
+                // 32x blocks
+                __ASM_EMIT("sub             $32, %[count]")
+                __ASM_EMIT("jb              2f")
+                __ASM_EMIT("1:")
+                __ASM_EMIT("vmulps          0x00(%[a],%[off]), %%ymm5, %%ymm0")
+                __ASM_EMIT("vmulps          0x20(%[a],%[off]), %%ymm5, %%ymm1")
+                __ASM_EMIT("vmulps          0x40(%[a],%[off]), %%ymm5, %%ymm2")
+                __ASM_EMIT("vmulps          0x60(%[a],%[off]), %%ymm5, %%ymm3")
+                __ASM_EMIT("vfmadd231ps     0x00(%[b],%[off]), %%ymm6, %%ymm0")
+                __ASM_EMIT("vfmadd231ps     0x20(%[b],%[off]), %%ymm6, %%ymm1")
+                __ASM_EMIT("vfmadd231ps     0x40(%[b],%[off]), %%ymm6, %%ymm2")
+                __ASM_EMIT("vfmadd231ps     0x60(%[b],%[off]), %%ymm6, %%ymm3")
+                __ASM_EMIT("vfmadd231ps     0x00(%[c],%[off]), %%ymm7, %%ymm0")
+                __ASM_EMIT("vfmadd231ps     0x20(%[c],%[off]), %%ymm7, %%ymm1")
+                __ASM_EMIT("vfmadd231ps     0x40(%[c],%[off]), %%ymm7, %%ymm2")
+                __ASM_EMIT("vfmadd231ps     0x60(%[c],%[off]), %%ymm7, %%ymm3")
+                __ASM_EMIT("vmovups         %%ymm0, 0x00(%[dst],%[off])")
+                __ASM_EMIT("vmovups         %%ymm1, 0x20(%[dst],%[off])")
+                __ASM_EMIT("vmovups         %%ymm2, 0x40(%[dst],%[off])")
+                __ASM_EMIT("vmovups         %%ymm3, 0x60(%[dst],%[off])")
+                __ASM_EMIT("add             $0x80, %[off]")
+                __ASM_EMIT("sub             $32, %[count]")
+                __ASM_EMIT("jae             1b")
+                // 16x blocks
+                __ASM_EMIT("2:")
+                __ASM_EMIT("add             $16, %[count]")
+                __ASM_EMIT("jl              4f")
+                __ASM_EMIT("vmulps          0x00(%[a],%[off]), %%ymm5, %%ymm0")
+                __ASM_EMIT("vmulps          0x20(%[a],%[off]), %%ymm5, %%ymm1")
+                __ASM_EMIT("vfmadd231ps     0x00(%[b],%[off]), %%ymm6, %%ymm0")
+                __ASM_EMIT("vfmadd231ps     0x20(%[b],%[off]), %%ymm6, %%ymm1")
+                __ASM_EMIT("vfmadd231ps     0x00(%[c],%[off]), %%ymm7, %%ymm0")
+                __ASM_EMIT("vfmadd231ps     0x20(%[c],%[off]), %%ymm7, %%ymm1")
+                __ASM_EMIT("vmovups         %%ymm0, 0x00(%[dst],%[off])")
+                __ASM_EMIT("vmovups         %%ymm1, 0x20(%[dst],%[off])")
+                __ASM_EMIT("sub             $16, %[count]")
+                __ASM_EMIT("add             $0x40, %[off]")
+                // 8x block
+                __ASM_EMIT("4:")
+                __ASM_EMIT("add             $8, %[count]")
+                __ASM_EMIT("jl              6f")
+                __ASM_EMIT("vmulps          0x00(%[a],%[off]), %%ymm5, %%ymm0")
+                __ASM_EMIT("vfmadd231ps     0x00(%[b],%[off]), %%ymm6, %%ymm0")
+                __ASM_EMIT("vfmadd231ps     0x00(%[c],%[off]), %%ymm7, %%ymm0")
+                __ASM_EMIT("vmovups         %%ymm0, 0x00(%[dst],%[off])")
+                __ASM_EMIT("sub             $8, %[count]")
+                __ASM_EMIT("add             $0x20, %[off]")
+                // 4x block
+                __ASM_EMIT("6:")
+                __ASM_EMIT("add             $4, %[count]")
+                __ASM_EMIT("jl              8f")
+                __ASM_EMIT("vmulps          0x00(%[a],%[off]), %%xmm5, %%xmm0")
+                __ASM_EMIT("vfmadd231ps     0x00(%[b],%[off]), %%xmm6, %%xmm0")
+                __ASM_EMIT("vfmadd231ps     0x00(%[c],%[off]), %%xmm7, %%xmm0")
+                __ASM_EMIT("vmovups         %%xmm0, 0x00(%[dst],%[off])")
+                __ASM_EMIT("sub             $4, %[count]")
+                __ASM_EMIT("add             $0x10, %[off]")
+                // 1x blocks
+                __ASM_EMIT("8:")
+                __ASM_EMIT("add             $3, %[count]")
+                __ASM_EMIT("jl              10f")
+                __ASM_EMIT("9:")
+                __ASM_EMIT("vmulss          0x00(%[a],%[off]), %%xmm5, %%xmm0")
+                __ASM_EMIT("vfmadd231ss     0x00(%[b],%[off]), %%xmm6, %%xmm0")
+                __ASM_EMIT("vfmadd231ss     0x00(%[c],%[off]), %%xmm7, %%xmm0")
+                __ASM_EMIT("vmovss          %%xmm0, 0x00(%[dst],%[off])")
+                __ASM_EMIT("add             $0x04, %[off]")
+                __ASM_EMIT("dec             %[count]")
+                __ASM_EMIT("jge             9b")
+                // End
+                __ASM_EMIT("10:")
+                : [count] "+r" (count),
+                  [off] "=&r" (off)
+                : [dst] "r" (dst), [a] "r" (a), [b] "r" (b), [c] "r" (c),
+                  [k1] "m" (k1), [k2] "m" (k2), [k3] "m" (k3)
+                : "cc", "memory",
+                  "%xmm0", "%xmm1", "%xmm2", "%xmm3",
+                  "%xmm5", "%xmm6", "%xmm7"
+            );
+        }
+
+        void mix_add3(
+            float *dst, const float *a, const float *b, const float *c,
+            float k1, float k2, float k3, size_t count)
         {
             IF_ARCH_X86(size_t off);
             ARCH_X86_ASM
@@ -736,6 +919,107 @@ namespace lsp
                 : "cc", "memory",
                   "%xmm0", "%xmm1", "%xmm2", "%xmm3",
                   "%xmm4", "%xmm5", "%xmm6", "%xmm7"
+            );
+        }
+
+        void mix_add3_fma3(
+            float *dst, const float *a, const float *b, const float *c,
+            float k1, float k2, float k3, size_t count)
+        {
+            IF_ARCH_X86(size_t off);
+            ARCH_X86_ASM
+            (
+                __ASM_EMIT("vbroadcastss    %[k1], %%ymm5")
+                __ASM_EMIT("vbroadcastss    %[k2], %%ymm6")
+                __ASM_EMIT("vbroadcastss    %[k3], %%ymm7")
+                __ASM_EMIT("xor             %[off], %[off]")
+                // 32x blocks
+                __ASM_EMIT("sub             $32, %[count]")
+                __ASM_EMIT("jb              2f")
+                __ASM_EMIT("1:")
+                __ASM_EMIT("vmulps          0x00(%[a],%[off]), %%ymm5, %%ymm0")
+                __ASM_EMIT("vmulps          0x20(%[a],%[off]), %%ymm5, %%ymm1")
+                __ASM_EMIT("vmulps          0x40(%[a],%[off]), %%ymm5, %%ymm2")
+                __ASM_EMIT("vmulps          0x60(%[a],%[off]), %%ymm5, %%ymm3")
+                __ASM_EMIT("vfmadd231ps     0x00(%[b],%[off]), %%ymm6, %%ymm0")
+                __ASM_EMIT("vfmadd231ps     0x20(%[b],%[off]), %%ymm6, %%ymm1")
+                __ASM_EMIT("vfmadd231ps     0x40(%[b],%[off]), %%ymm6, %%ymm2")
+                __ASM_EMIT("vfmadd231ps     0x60(%[b],%[off]), %%ymm6, %%ymm3")
+                __ASM_EMIT("vfmadd231ps     0x00(%[c],%[off]), %%ymm7, %%ymm0")
+                __ASM_EMIT("vfmadd231ps     0x20(%[c],%[off]), %%ymm7, %%ymm1")
+                __ASM_EMIT("vfmadd231ps     0x40(%[c],%[off]), %%ymm7, %%ymm2")
+                __ASM_EMIT("vfmadd231ps     0x60(%[c],%[off]), %%ymm7, %%ymm3")
+                __ASM_EMIT("vaddps          0x00(%[dst],%[off]), %%ymm0, %%ymm0")
+                __ASM_EMIT("vaddps          0x20(%[dst],%[off]), %%ymm1, %%ymm1")
+                __ASM_EMIT("vaddps          0x40(%[dst],%[off]), %%ymm2, %%ymm2")
+                __ASM_EMIT("vaddps          0x60(%[dst],%[off]), %%ymm3, %%ymm3")
+                __ASM_EMIT("vmovups         %%ymm0, 0x00(%[dst],%[off])")
+                __ASM_EMIT("vmovups         %%ymm1, 0x20(%[dst],%[off])")
+                __ASM_EMIT("vmovups         %%ymm2, 0x40(%[dst],%[off])")
+                __ASM_EMIT("vmovups         %%ymm3, 0x60(%[dst],%[off])")
+                __ASM_EMIT("add             $0x80, %[off]")
+                __ASM_EMIT("sub             $32, %[count]")
+                __ASM_EMIT("jae             1b")
+                // 16x blocks
+                __ASM_EMIT("2:")
+                __ASM_EMIT("add             $16, %[count]")
+                __ASM_EMIT("jl              4f")
+                __ASM_EMIT("vmulps          0x00(%[a],%[off]), %%ymm5, %%ymm0")
+                __ASM_EMIT("vmulps          0x20(%[a],%[off]), %%ymm5, %%ymm1")
+                __ASM_EMIT("vfmadd231ps     0x00(%[b],%[off]), %%ymm6, %%ymm0")
+                __ASM_EMIT("vfmadd231ps     0x20(%[b],%[off]), %%ymm6, %%ymm1")
+                __ASM_EMIT("vfmadd231ps     0x00(%[c],%[off]), %%ymm7, %%ymm0")
+                __ASM_EMIT("vfmadd231ps     0x20(%[c],%[off]), %%ymm7, %%ymm1")
+                __ASM_EMIT("vaddps          0x00(%[dst],%[off]), %%ymm0, %%ymm0")
+                __ASM_EMIT("vaddps          0x20(%[dst],%[off]), %%ymm1, %%ymm1")
+                __ASM_EMIT("vmovups         %%ymm0, 0x00(%[dst],%[off])")
+                __ASM_EMIT("vmovups         %%ymm1, 0x20(%[dst],%[off])")
+                __ASM_EMIT("sub             $16, %[count]")
+                __ASM_EMIT("add             $0x40, %[off]")
+                // 8x block
+                __ASM_EMIT("4:")
+                __ASM_EMIT("add             $8, %[count]")
+                __ASM_EMIT("jl              6f")
+                __ASM_EMIT("vmulps          0x00(%[a],%[off]), %%ymm5, %%ymm0")
+                __ASM_EMIT("vfmadd231ps     0x00(%[b],%[off]), %%ymm6, %%ymm0")
+                __ASM_EMIT("vfmadd231ps     0x00(%[c],%[off]), %%ymm7, %%ymm0")
+                __ASM_EMIT("vaddps          0x00(%[dst],%[off]), %%ymm0, %%ymm0")
+                __ASM_EMIT("vmovups         %%ymm0, 0x00(%[dst],%[off])")
+                __ASM_EMIT("sub             $8, %[count]")
+                __ASM_EMIT("add             $0x20, %[off]")
+                // 4x block
+                __ASM_EMIT("6:")
+                __ASM_EMIT("add             $4, %[count]")
+                __ASM_EMIT("jl              8f")
+                __ASM_EMIT("vmulps          0x00(%[a],%[off]), %%xmm5, %%xmm0")
+                __ASM_EMIT("vfmadd231ps     0x00(%[b],%[off]), %%xmm6, %%xmm0")
+                __ASM_EMIT("vfmadd231ps     0x00(%[c],%[off]), %%xmm7, %%xmm0")
+                __ASM_EMIT("vaddps          0x00(%[dst],%[off]), %%xmm0, %%xmm0")
+                __ASM_EMIT("vmovups         %%xmm0, 0x00(%[dst],%[off])")
+                __ASM_EMIT("sub             $4, %[count]")
+                __ASM_EMIT("add             $0x10, %[off]")
+                // 1x blocks
+                __ASM_EMIT("8:")
+                __ASM_EMIT("add             $3, %[count]")
+                __ASM_EMIT("jl              10f")
+                __ASM_EMIT("9:")
+                __ASM_EMIT("vmulss          0x00(%[a],%[off]), %%xmm5, %%xmm0")
+                __ASM_EMIT("vfmadd231ss     0x00(%[b],%[off]), %%xmm6, %%xmm0")
+                __ASM_EMIT("vfmadd231ss     0x00(%[c],%[off]), %%xmm7, %%xmm0")
+                __ASM_EMIT("vaddss          0x00(%[dst],%[off]), %%xmm0, %%xmm0")
+                __ASM_EMIT("vmovss          %%xmm0, 0x00(%[dst],%[off])")
+                __ASM_EMIT("add             $0x04, %[off]")
+                __ASM_EMIT("dec             %[count]")
+                __ASM_EMIT("jge             9b")
+                // End
+                __ASM_EMIT("10:")
+                : [count] "+r" (count),
+                  [off] "=&r" (off)
+                : [dst] "r" (dst), [a] "r" (a), [b] "r" (b), [c] "r" (c),
+                  [k1] "m" (k1), [k2] "m" (k2), [k3] "m" (k3)
+                : "cc", "memory",
+                  "%xmm0", "%xmm1", "%xmm2", "%xmm3",
+                  "%xmm5", "%xmm6", "%xmm7"
             );
         }
 
