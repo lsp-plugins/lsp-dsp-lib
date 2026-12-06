@@ -78,7 +78,7 @@ LSP_DSP_LIB_SYMBOL(void, mix_add4, float *dst, const float *src1, const float *s
  *     mix += v[j][i] * k[j]
  *   dst[i] = mix;
  */
-LSP_DSP_LIB_SYMBOL(void, mixn, float *dst, const float * const *v, const float *k, size_t inputs, size_t samples);
+LSP_DSP_LIB_SYMBOL(void, mix_copyn, float *dst, const float * const *v, const float *k, size_t inputs, size_t samples);
 
 /**
  * Calculate mix of multiple buffers and add result to destination buffer:

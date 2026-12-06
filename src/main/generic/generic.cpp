@@ -348,7 +348,7 @@ namespace lsp
             EXPORT1(mix4);
             EXPORT1(mix_copy4);
             EXPORT1(mix_add4);
-            EXPORT1(mixn);
+            EXPORT1(mix_copyn);
             EXPORT1(mix_addn);
 
             EXPORT1(vmix);

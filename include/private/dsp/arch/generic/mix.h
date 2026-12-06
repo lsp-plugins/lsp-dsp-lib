@@ -93,15 +93,37 @@ namespace lsp
                 *(dst++) += *(src1++) * k1 + *(src2++) * k2 + *(src3++) * k3 + *(src4++) * k4;
         }
 
-        void mixn(float *dst, const float * const *v, const float *k, size_t inputs, size_t samples)
+        void mix_copyn(float *dst, const float * const *v, const float *k, size_t inputs, size_t samples)
         {
-            if (inputs < 2)
+            // For inputs less than 5 it is better to call specific functions
+            switch (inputs)
             {
-                if (inputs > 0)
+                case 4:
+                    dsp::mix_copy4(dst,
+                        v[0], v[1], v[2], v[3],
+                        k[0], k[1], k[2], k[3],
+                        samples);
+                    return;
+                case 3:
+                    dsp::mix_copy3(dst,
+                        v[0], v[1], v[2],
+                        k[0], k[1], k[2],
+                        samples);
+                    return;
+                case 2:
+                    dsp::mix_copy2(dst,
+                        v[0], v[1],
+                        k[0], k[1],
+                        samples);
+                    return;
+                case 1:
                     dsp::mul_k3(dst, v[0], k[0], samples);
-                else // inputs == 0
+                    return;
+                case 0:
                     dsp::fill(dst, 0.0f, samples);
-                return;
+                    return;
+                default:
+                    break;
             }
 
             for (size_t i=0; i<samples; ++i)
@@ -116,13 +138,34 @@ namespace lsp
 
         void mix_addn(float *dst, const float * const *v, const float *k, size_t inputs, size_t samples)
         {
-            if (inputs < 2)
+            // For inputs less than 5 it is better to call specific functions
+            switch (inputs)
             {
-                if (inputs > 0)
-                    dsp::mul_k3(dst, v[0], k[0], samples);
-                else // inputs == 0
-                    dsp::fill(dst, 0.0f, samples);
-                return;
+                case 4:
+                    dsp::mix_add4(dst,
+                        v[0], v[1], v[2], v[3],
+                        k[0], k[1], k[2], k[3],
+                        samples);
+                    return;
+                case 3:
+                    dsp::mix_add3(dst,
+                        v[0], v[1], v[2],
+                        k[0], k[1], k[2],
+                        samples);
+                    return;
+                case 2:
+                    dsp::mix_add2(dst,
+                        v[0], v[1],
+                        k[0], k[1],
+                        samples);
+                    return;
+                case 1:
+                    dsp::fmadd_k3(dst, v[0], k[0], samples);
+                    return;
+                case 0:
+                    return;
+                default:
+                    break;
             }
 
             for (size_t i=0; i<samples; ++i)

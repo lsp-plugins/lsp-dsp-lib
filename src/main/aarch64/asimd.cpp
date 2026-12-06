@@ -111,7 +111,7 @@
                 dsp_finish(ctx);
             }
 
-            void dsp_init(const cpuid_t *f)
+            void dsp_init(const cpuid_t *f, bool enabled)
             {
                 if ((f->hwcap[0] & (CPU_HWCAP0_ASIMD)) != (CPU_HWCAP0_ASIMD))
                     return;
@@ -123,6 +123,9 @@
                 // Export basic functions
                 EXPORT1(start);
                 EXPORT1(finish);
+
+                if (!enabled)
+                    return;
 
                 // Export functions
                 EXPORT1(copy);

@@ -25,8 +25,9 @@
 #ifdef ARCH_AARCH64
     #include <private/dsp/exports.h>
     #include <lsp-plug.in/dsp/dsp.h>
-    #include <lsp-plug.in/stdlib/string.h>
     #include <lsp-plug.in/stdlib/math.h>
+    #include <lsp-plug.in/stdlib/stdlib.h>
+    #include <lsp-plug.in/stdlib/string.h>
 
     // Test framework
     #ifdef LSP_TESTING
@@ -44,7 +45,7 @@ namespace lsp
 {
     namespace asimd
     {
-        extern void dsp_init(const cpuid_t *f);
+        extern void dsp_init(const cpuid_t *f, bool enabled);
     }
 
     namespace aarch64
@@ -57,10 +58,25 @@ namespace lsp
         }
         #define EXPORT1(function)                   EXPORT2(function, function)
 
+        static const bool check_not_disabled(const char *name)
+        {
+            const char *value = getenv(name);
+            if (value == NULL)
+                return true;
+            if (!(strcmp(value, "1")))
+                return false;
+            if (!(strcmp(value, "on")))
+                return false;
+            if (!(strcmp(value, "yes")))
+                return false;
+            return true;
+        }
+
         void dsp_init(const cpuid_t *f)
         {
             // Initialize Advanced SIMD support
-            asimd::dsp_init(f);
+            const bool asimd_on = check_not_disabled("LSP_DSP_NO_ASIMD");
+            asimd::dsp_init(f, asimd_on);
         }
     } /* namespace aarch64 */
 } /* namespace lsp */
