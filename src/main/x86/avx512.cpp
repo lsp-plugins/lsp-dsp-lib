@@ -373,6 +373,8 @@
                 CEXPORT1(vl, mix4);
                 CEXPORT1(vl, mix_copy4);
                 CEXPORT1(vl, mix_add4);
+                CEXPORT1(vl, mix_copyn);
+                CEXPORT1(vl, mix_addn);
 
                 CEXPORT1(vl, h_sum);
                 CEXPORT1(vl, h_sqr_sum);

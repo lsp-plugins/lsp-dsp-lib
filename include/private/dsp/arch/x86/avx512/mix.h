@@ -1337,6 +1337,479 @@ namespace lsp
         }
     #endif
 
+        void mix_copyn(float *dst, const float * const *v, const float *k, size_t inputs, size_t samples)
+        {
+            // For inputs less than 5 it is better to call specific functions
+            switch (inputs)
+            {
+                case 4:
+                    dsp::mix_copy4(dst,
+                        v[0], v[1], v[2], v[3],
+                        k[0], k[1], k[2], k[3],
+                        samples);
+                    return;
+                case 3:
+                    dsp::mix_copy3(dst,
+                        v[0], v[1], v[2],
+                        k[0], k[1], k[2],
+                        samples);
+                    return;
+                case 2:
+                    dsp::mix_copy2(dst,
+                        v[0], v[1],
+                        k[0], k[1],
+                        samples);
+                    return;
+                case 1:
+                    dsp::mul_k3(dst, v[0], k[0], samples);
+                    return;
+                case 0:
+                    dsp::fill(dst, 0.0f, samples);
+                    return;
+                default:
+                    break;
+            }
+
+            // More common case
+            IF_ARCH_X86(
+                size_t off;
+                size_t i;
+                size_t pv;
+            );
+            ARCH_X86_ASM
+            (
+                __ASM_EMIT("xor             %[off], %[off]")
+                __ASM_EMIT("sub             $64, %[samples]")
+                __ASM_EMIT("jb              200f")
+
+                // 64x blocks
+                __ASM_EMIT("100:")
+                __ASM_EMIT32("mov           %[k], %[pv]")
+                __ASM_EMIT32("vbroadcastss  0x00(%[pv]), %%zmm6")
+                __ASM_EMIT64("vbroadcastss  0x00(%[k]), %%zmm6")                    // zmm6 = k0 ? ? ?
+                __ASM_EMIT32("mov           %[v], %[pv]")
+                __ASM_EMIT32("mov           0x00(%[pv]), %[pv]")
+                __ASM_EMIT64("mov           0x00(%[v]), %[pv]")
+                __ASM_EMIT("mov             $1, %[i]")                              // i    = 1
+                __ASM_EMIT("vmulps          0x00(%[pv], %[off]), %%zmm6, %%zmm0")   // zmm0 = s = v0*k0 ...
+                __ASM_EMIT("vmulps          0x40(%[pv], %[off]), %%zmm6, %%zmm1")
+                __ASM_EMIT("vmulps          0x80(%[pv], %[off]), %%zmm6, %%zmm2")
+                __ASM_EMIT("vmulps          0xc0(%[pv], %[off]), %%zmm6, %%zmm3")
+                    __ASM_EMIT("101:")
+                    __ASM_EMIT32("mov           %[k], %[pv]")
+                    __ASM_EMIT32("vbroadcastss  0x00(%[pv], %[i], 4), %%zmm6")
+                    __ASM_EMIT64("vbroadcastss  0x00(%[k], %[i], 4), %%zmm6")           // zmm6 = ki ? ? ?
+                    __ASM_EMIT32("mov           %[v], %[pv]")
+                    __ASM_EMIT32("mov           0x00(%[pv], %[i], 4), %[pv]")
+                    __ASM_EMIT64("mov           0x00(%[v], %[i], 8), %[pv]")
+                    __ASM_EMIT("inc             %[i]")                                  // i   += 1
+                    __ASM_EMIT("vfmadd231ps     0x00(%[pv], %[off]), %%zmm6, %%zmm0")   // zmm0 = s' = s + vi*k
+                    __ASM_EMIT("vfmadd231ps     0x40(%[pv], %[off]), %%zmm6, %%zmm1")
+                    __ASM_EMIT("cmp             %[inputs], %[i]")
+                    __ASM_EMIT("vfmadd231ps     0x80(%[pv], %[off]), %%zmm6, %%zmm2")
+                    __ASM_EMIT("vfmadd231ps     0xc0(%[pv], %[off]), %%zmm6, %%zmm3")
+                    __ASM_EMIT("jb              101b")
+                __ASM_EMIT("vmovups         %%zmm0, 0x00(%[dst], %[off])")
+                __ASM_EMIT("vmovups         %%zmm1, 0x40(%[dst], %[off])")
+                __ASM_EMIT("vmovups         %%zmm2, 0x80(%[dst], %[off])")
+                __ASM_EMIT("vmovups         %%zmm3, 0xc0(%[dst], %[off])")
+                __ASM_EMIT("add             $0x100, %[off]")
+                __ASM_EMIT("sub             $64, %[samples]")
+                __ASM_EMIT("jae             100b")
+
+                // 32x blocks
+                __ASM_EMIT("200:")
+                __ASM_EMIT("add             $32, %[samples]")
+                __ASM_EMIT("jl              400f")
+                __ASM_EMIT32("mov           %[k], %[pv]")
+                __ASM_EMIT32("vbroadcastss  0x00(%[pv]), %%zmm6")
+                __ASM_EMIT64("vbroadcastss  0x00(%[k]), %%zmm6")                    // zmm6 = k0 ? ? ?
+                __ASM_EMIT32("mov           %[v], %[pv]")
+                __ASM_EMIT32("mov           0x00(%[pv]), %[pv]")
+                __ASM_EMIT64("mov           0x00(%[v]), %[pv]")
+                __ASM_EMIT("mov             $1, %[i]")                              // i    = 1
+                __ASM_EMIT("vmulps          0x00(%[pv], %[off]), %%zmm6, %%zmm0")   // zmm0 = s = v0*k0 ...
+                __ASM_EMIT("vmulps          0x40(%[pv], %[off]), %%zmm6, %%zmm1")
+                    __ASM_EMIT("201:")
+                    __ASM_EMIT32("mov           %[k], %[pv]")
+                    __ASM_EMIT32("vbroadcastss  0x00(%[pv], %[i], 4), %%zmm6")
+                    __ASM_EMIT64("vbroadcastss  0x00(%[k], %[i], 4), %%zmm6")           // zmm6 = ki ? ? ?
+                    __ASM_EMIT32("mov           %[v], %[pv]")
+                    __ASM_EMIT32("mov           0x00(%[pv], %[i], 4), %[pv]")
+                    __ASM_EMIT64("mov           0x00(%[v], %[i], 8), %[pv]")
+                    __ASM_EMIT("inc             %[i]")                                  // i   += 1
+                    __ASM_EMIT("vfmadd231ps     0x00(%[pv], %[off]), %%zmm6, %%zmm0")   // zmm0 = s' = s + vi*k
+                    __ASM_EMIT("cmp             %[inputs], %[i]")
+                    __ASM_EMIT("vfmadd231ps     0x40(%[pv], %[off]), %%zmm6, %%zmm1")
+                    __ASM_EMIT("jb              201b")
+                __ASM_EMIT("vmovups         %%zmm0, 0x00(%[dst], %[off])")
+                __ASM_EMIT("vmovups         %%zmm1, 0x40(%[dst], %[off])")
+                __ASM_EMIT("sub             $32, %[samples]")
+                __ASM_EMIT("add             $0x80, %[off]")
+
+                // 16x blocks
+                __ASM_EMIT("400:")
+                __ASM_EMIT("add             $16, %[samples]")
+                __ASM_EMIT("jl              600f")
+                __ASM_EMIT32("mov           %[k], %[pv]")
+                __ASM_EMIT32("vbroadcastss  0x00(%[pv]), %%zmm6")
+                __ASM_EMIT64("vbroadcastss  0x00(%[k]), %%zmm6")                    // zmm6 = k0 ? ? ?
+                __ASM_EMIT32("mov           %[v], %[pv]")
+                __ASM_EMIT32("mov           0x00(%[pv]), %[pv]")
+                __ASM_EMIT64("mov           0x00(%[v]), %[pv]")
+                __ASM_EMIT("mov             $1, %[i]")                              // i    = 1
+                __ASM_EMIT("vmulps          0x00(%[pv], %[off]), %%zmm6, %%zmm0")   // zmm0 = s = v0*k0 ...
+                    __ASM_EMIT("401:")
+                    __ASM_EMIT32("mov           %[k], %[pv]")
+                    __ASM_EMIT32("vbroadcastss  0x00(%[pv], %[i], 4), %%zmm6")
+                    __ASM_EMIT64("vbroadcastss  0x00(%[k], %[i], 4), %%zmm6")           // zmm6 = ki ? ? ?
+                    __ASM_EMIT32("mov           %[v], %[pv]")
+                    __ASM_EMIT32("mov           0x00(%[pv], %[i], 4), %[pv]")
+                    __ASM_EMIT64("mov           0x00(%[v], %[i], 8), %[pv]")
+                    __ASM_EMIT("inc             %[i]")                                  // i   += 1
+                    __ASM_EMIT("vfmadd231ps     0x00(%[pv], %[off]), %%zmm6, %%zmm0")   // zmm0 = s' = s + vi*k
+                    __ASM_EMIT("cmp             %[inputs], %[i]")
+                    __ASM_EMIT("jb              401b")
+                __ASM_EMIT("vmovups         %%zmm0, 0x00(%[dst], %[off])")
+                __ASM_EMIT("sub             $16, %[samples]")
+                __ASM_EMIT("add             $0x40, %[off]")
+
+                // 8x block
+                __ASM_EMIT("600:")
+                __ASM_EMIT("add             $8, %[samples]")
+                __ASM_EMIT("jl              800f")
+                __ASM_EMIT32("mov           %[k], %[pv]")
+                __ASM_EMIT32("vbroadcastss  0x00(%[pv]), %%ymm6")
+                __ASM_EMIT64("vbroadcastss  0x00(%[k]), %%ymm6")                    // ymm6 = k0 ? ? ?
+                __ASM_EMIT32("mov           %[v], %[pv]")
+                __ASM_EMIT32("mov           0x00(%[pv]), %[pv]")
+                __ASM_EMIT64("mov           0x00(%[v]), %[pv]")
+                __ASM_EMIT("mov             $1, %[i]")                              // i    = 1
+                __ASM_EMIT("vmulps          0x00(%[pv], %[off]), %%ymm6, %%ymm0")   // ymm0 = s = v0*k0 ...
+                    __ASM_EMIT("601:")
+                    __ASM_EMIT32("mov           %[k], %[pv]")
+                    __ASM_EMIT32("vbroadcastss  0x00(%[pv], %[i], 4), %%ymm6")
+                    __ASM_EMIT64("vbroadcastss  0x00(%[k], %[i], 4), %%ymm6")           // ymm6 = ki ? ? ?
+                    __ASM_EMIT32("mov           %[v], %[pv]")
+                    __ASM_EMIT32("mov           0x00(%[pv], %[i], 4), %[pv]")
+                    __ASM_EMIT64("mov           0x00(%[v], %[i], 8), %[pv]")
+                    __ASM_EMIT("inc             %[i]")                                  // i   += 1
+                    __ASM_EMIT("vfmadd231ps     0x00(%[pv], %[off]), %%ymm6, %%ymm0")   // ymm0 = s' = s + vi*k
+                    __ASM_EMIT("cmp             %[inputs], %[i]")
+                    __ASM_EMIT("jb              601b")
+                __ASM_EMIT("vmovups         %%ymm0, 0x00(%[dst], %[off])")
+                __ASM_EMIT("sub             $8, %[samples]")
+                __ASM_EMIT("add             $0x20, %[off]")
+
+                // 4x block
+                __ASM_EMIT("800:")
+                __ASM_EMIT("add             $4, %[samples]")
+                __ASM_EMIT("jl              1000f")
+                __ASM_EMIT32("mov           %[k], %[pv]")
+                __ASM_EMIT32("vbroadcastss  0x00(%[pv]), %%xmm6")
+                __ASM_EMIT64("vbroadcastss  0x00(%[k]), %%xmm6")                    // xmm6 = k0 ? ? ?
+                __ASM_EMIT32("mov           %[v], %[pv]")
+                __ASM_EMIT32("mov           0x00(%[pv]), %[pv]")
+                __ASM_EMIT64("mov           0x00(%[v]), %[pv]")
+                __ASM_EMIT("mov             $1, %[i]")                              // i    = 1
+                __ASM_EMIT("vmulps          0x00(%[pv], %[off]), %%xmm6, %%xmm0")   // xmm0 = s = v0*k0 ...
+                    __ASM_EMIT("801:")
+                    __ASM_EMIT32("mov           %[k], %[pv]")
+                    __ASM_EMIT32("vbroadcastss  0x00(%[pv], %[i], 4), %%xmm6")
+                    __ASM_EMIT64("vbroadcastss  0x00(%[k], %[i], 4), %%xmm6")           // xmm6 = ki ? ? ?
+                    __ASM_EMIT32("mov           %[v], %[pv]")
+                    __ASM_EMIT32("mov           0x00(%[pv], %[i], 4), %[pv]")
+                    __ASM_EMIT64("mov           0x00(%[v], %[i], 8), %[pv]")
+                    __ASM_EMIT("inc             %[i]")                                  // i   += 1
+                    __ASM_EMIT("vfmadd231ps     0x00(%[pv], %[off]), %%xmm6, %%xmm0")   // xmm0 = s' = s + vi*k
+                    __ASM_EMIT("cmp             %[inputs], %[i]")
+                    __ASM_EMIT("jb              801b")
+                __ASM_EMIT("vmovups         %%xmm0, 0x00(%[dst], %[off])")
+                __ASM_EMIT("sub             $4, %[samples]")
+                __ASM_EMIT("add             $0x10, %[off]")
+
+                // 1x blocks
+                __ASM_EMIT("1000:")
+                __ASM_EMIT("add             $3, %[samples]")
+                __ASM_EMIT("jl              1200f")
+                __ASM_EMIT("1100:")
+                __ASM_EMIT32("mov           %[k], %[pv]")
+                __ASM_EMIT32("vmovss        0x00(%[pv]), %%xmm6")
+                __ASM_EMIT64("vmovss        0x00(%[k]), %%xmm6")                    // xmm6 = k0 ? ? ?
+                __ASM_EMIT32("mov           %[v], %[pv]")
+                __ASM_EMIT32("mov           0x00(%[pv]), %[pv]")
+                __ASM_EMIT64("mov           0x00(%[v]), %[pv]")
+                __ASM_EMIT("mov             $1, %[i]")                              // i    = 1
+                __ASM_EMIT("vmulss          0x00(%[pv], %[off]), %%xmm6, %%xmm0")   // xmm0 = s = v0*k0 ...
+                    __ASM_EMIT("1001:")
+                    __ASM_EMIT32("mov           %[k], %[pv]")
+                    __ASM_EMIT32("vmovss        0x00(%[pv], %[i], 4), %%xmm6")
+                    __ASM_EMIT64("vmovss        0x00(%[k], %[i], 4), %%xmm6")           // xmm6 = ki
+                    __ASM_EMIT32("mov           %[v], %[pv]")
+                    __ASM_EMIT32("mov           0x00(%[pv], %[i], 4), %[pv]")
+                    __ASM_EMIT64("mov           0x00(%[v], %[i], 8), %[pv]")
+                    __ASM_EMIT("inc             %[i]")                                  // i   += 1
+                    __ASM_EMIT("vfmadd231ss     0x00(%[pv], %[off]), %%xmm6, %%xmm0")   // xmm0 = s' = s + vi*k
+                    __ASM_EMIT("cmp             %[inputs], %[i]")
+                    __ASM_EMIT("jb              1001b")
+                __ASM_EMIT("vmovss          %%xmm0, 0x00(%[dst], %[off])")
+                __ASM_EMIT("add             $0x04, %[off]")
+                __ASM_EMIT("dec             %[samples]")
+                __ASM_EMIT("jge             1100b")
+
+                // End
+                __ASM_EMIT("1200:")
+                : [samples] "+r" (samples),
+                  [i] "=&r" (i), [off] "=&r" (off), [pv] "=&r" (pv)
+                : [dst] "r" (dst),
+                  __IF_32([v] "m" (v), [k] "m" (k), [inputs] "m" (inputs))
+                  __IF_64([v] "r" (v), [k] "r" (k), [inputs] "r" (inputs))
+                : "cc", "memory",
+                  "%xmm0", "%xmm1", "%xmm2", "%xmm3",
+                  "%xmm4", "%xmm5", "%xmm6"
+            );
+        }
+
+        void mix_addn(float *dst, const float * const *v, const float *k, size_t inputs, size_t samples)
+        {
+            // For inputs less than 5 it is better to call specific functions
+            switch (inputs)
+            {
+                case 4:
+                    dsp::mix_add4(dst,
+                        v[0], v[1], v[2], v[3],
+                        k[0], k[1], k[2], k[3],
+                        samples);
+                    return;
+                case 3:
+                    dsp::mix_add3(dst,
+                        v[0], v[1], v[2],
+                        k[0], k[1], k[2],
+                        samples);
+                    return;
+                case 2:
+                    dsp::mix_add2(dst,
+                        v[0], v[1],
+                        k[0], k[1],
+                        samples);
+                    return;
+                case 1:
+                    dsp::fmadd_k3(dst, v[0], k[0], samples);
+                    return;
+                case 0:
+                    return;
+                default:
+                    break;
+            }
+
+            // More common case
+            IF_ARCH_X86(
+                size_t off;
+                size_t i;
+                size_t pv;
+            );
+            ARCH_X86_ASM
+            (
+                __ASM_EMIT("xor             %[off], %[off]")
+                __ASM_EMIT("sub             $64, %[samples]")
+                __ASM_EMIT("jb              200f")
+
+                // 64x blocks
+                __ASM_EMIT("100:")
+                __ASM_EMIT32("mov           %[k], %[pv]")
+                __ASM_EMIT32("vbroadcastss  0x00(%[pv]), %%zmm6")
+                __ASM_EMIT64("vbroadcastss  0x00(%[k]), %%zmm6")                    // zmm6 = k0 ? ? ?
+                __ASM_EMIT32("mov           %[v], %[pv]")
+                __ASM_EMIT32("mov           0x00(%[pv]), %[pv]")
+                __ASM_EMIT64("mov           0x00(%[v]), %[pv]")
+                __ASM_EMIT("mov             $1, %[i]")                              // i    = 1
+                __ASM_EMIT("vmovups         0x00(%[dst], %[off]), %%zmm0")          // zmm0 = dst
+                __ASM_EMIT("vmovups         0x40(%[dst], %[off]), %%zmm1")
+                __ASM_EMIT("vmovups         0x80(%[dst], %[off]), %%zmm2")
+                __ASM_EMIT("vmovups         0xc0(%[dst], %[off]), %%zmm3")
+                __ASM_EMIT("vfmadd231ps     0x00(%[pv], %[off]), %%zmm6, %%zmm0")   // zmm0 = s = v0*k0 ...
+                __ASM_EMIT("vfmadd231ps     0x40(%[pv], %[off]), %%zmm6, %%zmm1")
+                __ASM_EMIT("vfmadd231ps     0x80(%[pv], %[off]), %%zmm6, %%zmm2")
+                __ASM_EMIT("vfmadd231ps     0xc0(%[pv], %[off]), %%zmm6, %%zmm3")
+                    __ASM_EMIT("101:")
+                    __ASM_EMIT32("mov           %[k], %[pv]")
+                    __ASM_EMIT32("vbroadcastss  0x00(%[pv], %[i], 4), %%zmm6")
+                    __ASM_EMIT64("vbroadcastss  0x00(%[k], %[i], 4), %%zmm6")           // zmm6 = ki ? ? ?
+                    __ASM_EMIT32("mov           %[v], %[pv]")
+                    __ASM_EMIT32("mov           0x00(%[pv], %[i], 4), %[pv]")
+                    __ASM_EMIT64("mov           0x00(%[v], %[i], 8), %[pv]")
+                    __ASM_EMIT("inc             %[i]")                                  // i   += 1
+                    __ASM_EMIT("vfmadd231ps     0x00(%[pv], %[off]), %%zmm6, %%zmm0")   // zmm0 = s' = s + vi*k
+                    __ASM_EMIT("vfmadd231ps     0x40(%[pv], %[off]), %%zmm6, %%zmm1")
+                    __ASM_EMIT("cmp             %[inputs], %[i]")
+                    __ASM_EMIT("vfmadd231ps     0x80(%[pv], %[off]), %%zmm6, %%zmm2")
+                    __ASM_EMIT("vfmadd231ps     0xc0(%[pv], %[off]), %%zmm6, %%zmm3")
+                    __ASM_EMIT("jb              101b")
+                __ASM_EMIT("vmovups         %%zmm0, 0x00(%[dst], %[off])")
+                __ASM_EMIT("vmovups         %%zmm1, 0x40(%[dst], %[off])")
+                __ASM_EMIT("vmovups         %%zmm2, 0x80(%[dst], %[off])")
+                __ASM_EMIT("vmovups         %%zmm3, 0xc0(%[dst], %[off])")
+                __ASM_EMIT("add             $0x100, %[off]")
+                __ASM_EMIT("sub             $64, %[samples]")
+                __ASM_EMIT("jae             100b")
+
+                // 32x blocks
+                __ASM_EMIT("200:")
+                __ASM_EMIT("add             $32, %[samples]")
+                __ASM_EMIT("jl              400f")
+                __ASM_EMIT32("vbroadcastss  0x00(%[pv]), %%zmm6")
+                __ASM_EMIT64("vbroadcastss  0x00(%[k]), %%zmm6")                    // zmm6 = k0 ? ? ?
+                __ASM_EMIT32("mov           %[v], %[pv]")
+                __ASM_EMIT32("mov           0x00(%[pv]), %[pv]")
+                __ASM_EMIT64("mov           0x00(%[v]), %[pv]")
+                __ASM_EMIT("mov             $1, %[i]")                              // i    = 1
+                __ASM_EMIT("vmovups         0x00(%[dst], %[off]), %%zmm0")          // zmm0 = dst
+                __ASM_EMIT("vmovups         0x40(%[dst], %[off]), %%zmm1")
+                __ASM_EMIT("vfmadd231ps     0x00(%[pv], %[off]), %%zmm6, %%zmm0")   // zmm0 = s = v0*k0 ...
+                __ASM_EMIT("vfmadd231ps     0x40(%[pv], %[off]), %%zmm6, %%zmm1")
+                    __ASM_EMIT("201:")
+                    __ASM_EMIT32("mov           %[k], %[pv]")
+                    __ASM_EMIT32("vbroadcastss  0x00(%[pv], %[i], 4), %%zmm6")
+                    __ASM_EMIT64("vbroadcastss  0x00(%[k], %[i], 4), %%zmm6")           // zmm6 = ki ? ? ?
+                    __ASM_EMIT32("mov           %[v], %[pv]")
+                    __ASM_EMIT32("mov           0x00(%[pv], %[i], 4), %[pv]")
+                    __ASM_EMIT64("mov           0x00(%[v], %[i], 8), %[pv]")
+                    __ASM_EMIT("inc             %[i]")                                  // i   += 1
+                    __ASM_EMIT("vfmadd231ps     0x00(%[pv], %[off]), %%zmm6, %%zmm0")   // zmm0 = s' = s + vi*k
+                    __ASM_EMIT("cmp             %[inputs], %[i]")
+                    __ASM_EMIT("vfmadd231ps     0x40(%[pv], %[off]), %%zmm6, %%zmm1")
+                    __ASM_EMIT("jb              201b")
+                __ASM_EMIT("vmovups         %%zmm0, 0x00(%[dst], %[off])")
+                __ASM_EMIT("vmovups         %%zmm1, 0x40(%[dst], %[off])")
+                __ASM_EMIT("sub             $32, %[samples]")
+                __ASM_EMIT("add             $0x80, %[off]")
+
+                // 16x blocks
+                __ASM_EMIT("400:")
+                __ASM_EMIT("add             $16, %[samples]")
+                __ASM_EMIT("jl              600f")
+                __ASM_EMIT32("vbroadcastss  0x00(%[pv]), %%zmm6")
+                __ASM_EMIT64("vbroadcastss  0x00(%[k]), %%zmm6")                    // zmm6 = k0 ? ? ?
+                __ASM_EMIT32("mov           %[v], %[pv]")
+                __ASM_EMIT32("mov           0x00(%[pv]), %[pv]")
+                __ASM_EMIT64("mov           0x00(%[v]), %[pv]")
+                __ASM_EMIT("mov             $1, %[i]")                              // i    = 1
+                __ASM_EMIT("vmovups         0x00(%[dst], %[off]), %%zmm0")          // zmm0 = dst
+                __ASM_EMIT("vfmadd231ps     0x00(%[pv], %[off]), %%zmm6, %%zmm0")   // zmm0 = s = v0*k0 ...
+                    __ASM_EMIT("401:")
+                    __ASM_EMIT32("mov           %[k], %[pv]")
+                    __ASM_EMIT32("vbroadcastss  0x00(%[pv], %[i], 4), %%zmm6")
+                    __ASM_EMIT64("vbroadcastss  0x00(%[k], %[i], 4), %%zmm6")           // zmm6 = ki ? ? ?
+                    __ASM_EMIT32("mov           %[v], %[pv]")
+                    __ASM_EMIT32("mov           0x00(%[pv], %[i], 4), %[pv]")
+                    __ASM_EMIT64("mov           0x00(%[v], %[i], 8), %[pv]")
+                    __ASM_EMIT("inc             %[i]")                                  // i   += 1
+                    __ASM_EMIT("vfmadd231ps     0x00(%[pv], %[off]), %%zmm6, %%zmm0")   // zmm0 = s' = s + vi*k
+                    __ASM_EMIT("cmp             %[inputs], %[i]")
+                    __ASM_EMIT("jb              401b")
+                __ASM_EMIT("vmovups         %%zmm0, 0x00(%[dst], %[off])")
+                __ASM_EMIT("sub             $16, %[samples]")
+                __ASM_EMIT("add             $0x40, %[off]")
+
+                // 8x block
+                __ASM_EMIT("600:")
+                __ASM_EMIT("add             $8, %[samples]")
+                __ASM_EMIT("jl              800f")
+                __ASM_EMIT32("mov           %[k], %[pv]")
+                __ASM_EMIT32("vbroadcastss  0x00(%[pv]), %%ymm6")
+                __ASM_EMIT64("vbroadcastss  0x00(%[k]), %%ymm6")                    // ymm6 = k0 ? ? ?
+                __ASM_EMIT32("mov           %[v], %[pv]")
+                __ASM_EMIT32("mov           0x00(%[pv]), %[pv]")
+                __ASM_EMIT64("mov           0x00(%[v]), %[pv]")
+                __ASM_EMIT("mov             $1, %[i]")                              // i    = 1
+                __ASM_EMIT("vmovups         0x00(%[dst], %[off]), %%ymm0")          // ymm0 = dst
+                __ASM_EMIT("vfmadd231ps     0x00(%[pv], %[off]), %%ymm6, %%ymm0")   // ymm0 = s = v0*k0 ...
+                    __ASM_EMIT("601:")
+                    __ASM_EMIT32("mov           %[k], %[pv]")
+                    __ASM_EMIT32("vbroadcastss  0x00(%[pv], %[i], 4), %%ymm6")
+                    __ASM_EMIT64("vbroadcastss  0x00(%[k], %[i], 4), %%ymm6")           // ymm6 = ki ? ? ?
+                    __ASM_EMIT32("mov           %[v], %[pv]")
+                    __ASM_EMIT32("mov           0x00(%[pv], %[i], 4), %[pv]")
+                    __ASM_EMIT64("mov           0x00(%[v], %[i], 8), %[pv]")
+                    __ASM_EMIT("inc             %[i]")                                  // i   += 1
+                    __ASM_EMIT("vfmadd231ps     0x00(%[pv], %[off]), %%ymm6, %%ymm0")   // ymm0 = s' = s + vi*k
+                    __ASM_EMIT("cmp             %[inputs], %[i]")
+                    __ASM_EMIT("jb              601b")
+                __ASM_EMIT("vmovups         %%ymm0, 0x00(%[dst], %[off])")
+                __ASM_EMIT("sub             $8, %[samples]")
+                __ASM_EMIT("add             $0x20, %[off]")
+
+                // 4x block
+                __ASM_EMIT("800:")
+                __ASM_EMIT("add             $4, %[samples]")
+                __ASM_EMIT("jl              1000f")
+                __ASM_EMIT32("mov           %[k], %[pv]")
+                __ASM_EMIT32("vbroadcastss  0x00(%[pv]), %%xmm6")
+                __ASM_EMIT64("vbroadcastss  0x00(%[k]), %%xmm6")                    // xmm6 = k0 ? ? ?
+                __ASM_EMIT32("mov           %[v], %[pv]")
+                __ASM_EMIT32("mov           0x00(%[pv]), %[pv]")
+                __ASM_EMIT64("mov           0x00(%[v]), %[pv]")
+                __ASM_EMIT("mov             $1, %[i]")                              // i    = 1
+                __ASM_EMIT("vmovups         0x00(%[dst], %[off]), %%xmm0")          // xmm0 = dst
+                __ASM_EMIT("vfmadd231ps     0x00(%[pv], %[off]), %%xmm6, %%xmm0")   // xmm0 = s = v0*k0 ...
+                    __ASM_EMIT("801:")
+                    __ASM_EMIT32("mov           %[k], %[pv]")
+                    __ASM_EMIT32("vbroadcastss  0x00(%[pv], %[i], 4), %%xmm6")
+                    __ASM_EMIT64("vbroadcastss  0x00(%[k], %[i], 4), %%xmm6")           // xmm6 = ki ? ? ?
+                    __ASM_EMIT32("mov           %[v], %[pv]")
+                    __ASM_EMIT32("mov           0x00(%[pv], %[i], 4), %[pv]")
+                    __ASM_EMIT64("mov           0x00(%[v], %[i], 8), %[pv]")
+                    __ASM_EMIT("inc             %[i]")                                  // i   += 1
+                    __ASM_EMIT("vfmadd231ps     0x00(%[pv], %[off]), %%xmm6, %%xmm0")   // xmm0 = s' = s + vi*k
+                    __ASM_EMIT("cmp             %[inputs], %[i]")
+                    __ASM_EMIT("jb              801b")
+                __ASM_EMIT("vmovups         %%xmm0, 0x00(%[dst], %[off])")
+                __ASM_EMIT("sub             $4, %[samples]")
+                __ASM_EMIT("add             $0x10, %[off]")
+
+                // 1x blocks
+                __ASM_EMIT("1000:")
+                __ASM_EMIT("add             $3, %[samples]")
+                __ASM_EMIT("jl              1200f")
+                __ASM_EMIT("1100:")
+                __ASM_EMIT32("mov           %[k], %[pv]")
+                __ASM_EMIT32("vmovss        0x00(%[pv]), %%xmm6")
+                __ASM_EMIT64("vmovss        0x00(%[k]), %%xmm6")                    // xmm6 = k0 ? ? ?
+                __ASM_EMIT32("mov           %[v], %[pv]")
+                __ASM_EMIT32("mov           0x00(%[pv]), %[pv]")
+                __ASM_EMIT64("mov           0x00(%[v]), %[pv]")
+                __ASM_EMIT("mov             $1, %[i]")                              // i    = 1
+                __ASM_EMIT("vmovss          0x00(%[dst], %[off]), %%xmm0")          // xmm0 = dst
+                __ASM_EMIT("vfmadd231ss     0x00(%[pv], %[off]), %%xmm6, %%xmm0")   // xmm0 = s = v0*k0 ...
+                    __ASM_EMIT("1001:")
+                    __ASM_EMIT32("mov           %[k], %[pv]")
+                    __ASM_EMIT32("vmovss        0x00(%[pv], %[i], 4), %%xmm6")
+                    __ASM_EMIT64("vmovss        0x00(%[k], %[i], 4), %%xmm6")           // xmm6 = ki
+                    __ASM_EMIT32("mov           %[v], %[pv]")
+                    __ASM_EMIT32("mov           0x00(%[pv], %[i], 4), %[pv]")
+                    __ASM_EMIT64("mov           0x00(%[v], %[i], 8), %[pv]")
+                    __ASM_EMIT("inc             %[i]")                                  // i   += 1
+                    __ASM_EMIT("vfmadd231ss     0x00(%[pv], %[off]), %%xmm6, %%xmm0")   // xmm0 = s' = s + vi*k
+                    __ASM_EMIT("cmp             %[inputs], %[i]")
+                    __ASM_EMIT("jb              1001b")
+                __ASM_EMIT("vmovss          %%xmm0, 0x00(%[dst], %[off])")
+                __ASM_EMIT("add             $0x04, %[off]")
+                __ASM_EMIT("dec             %[samples]")
+                __ASM_EMIT("jge             1100b")
+
+                // End
+                __ASM_EMIT("1200:")
+                : [samples] "+r" (samples),
+                  [i] "=&r" (i), [off] "=&r" (off), [pv] "=&r" (pv)
+                : [dst] "r" (dst),
+                  __IF_32([v] "m" (v), [k] "m" (k), [inputs] "m" (inputs))
+                  __IF_64([v] "r" (v), [k] "r" (k), [inputs] "r" (inputs))
+                : "cc", "memory",
+                  "%xmm0", "%xmm1", "%xmm2", "%xmm3",
+                  "%xmm4", "%xmm5", "%xmm6"
+            );
+        }
+
     } /* namespace avx512 */
 } /* namespace lsp */
 
