@@ -36,6 +36,12 @@ namespace lsp
         {
             void mix_addn(float *dst, const float * const *v, const float *k, size_t inputs, size_t samples);
         }
+
+        namespace avx
+        {
+            void mix_addn(float *dst, const float * const *v, const float *k, size_t inputs, size_t samples);
+            void mix_addn_fma3(float *dst, const float * const *v, const float *k, size_t inputs, size_t samples);
+        }
     )
 
     typedef void (* mix_dstn_t)(float *dst, const float * const *v, const float *k, size_t inputs, size_t samples);
@@ -109,7 +115,7 @@ UTEST_BEGIN("dsp", mix_addn)
                     // Compare buffers
                     if (!dst1.equals_absolute(dst2))
                     {
-                        char name[12];
+                        char name[16];
                         for (size_t i=0; i<buffers; ++i)
                         {
                             snprintf(name, sizeof(name), "src%d", int(i));
@@ -131,6 +137,8 @@ UTEST_BEGIN("dsp", mix_addn)
 
         // Do tests
         IF_ARCH_X86(CALL(sse::mix_addn, 16));
+        IF_ARCH_X86(CALL(avx::mix_addn, 32));
+        IF_ARCH_X86(CALL(avx::mix_addn_fma3, 32));
     }
 UTEST_END;
 

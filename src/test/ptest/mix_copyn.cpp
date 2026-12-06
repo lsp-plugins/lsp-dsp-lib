@@ -69,6 +69,12 @@ namespace lsp
         {
             void mix_copyn(float *dst, const float * const *v, const float *k, size_t inputs, size_t samples);
         }
+
+        namespace avx
+        {
+            void mix_copyn(float *dst, const float * const *v, const float *k, size_t inputs, size_t samples);
+            void mix_copyn_fma3(float *dst, const float * const *v, const float *k, size_t inputs, size_t samples);
+        }
     )
 
     typedef void (* mix_dstn_t)(float *dst, const float * const *v, const float *k, size_t inputs, size_t samples);
@@ -126,6 +132,8 @@ PTEST_BEGIN("dsp", mix_copyn, 1, 1000)
                 CALL(fmadd_mix_copyn);
                 CALL(generic::mix_copyn);
                 IF_ARCH_X86(CALL(sse::mix_copyn));
+                IF_ARCH_X86(CALL(avx::mix_copyn));
+                IF_ARCH_X86(CALL(avx::mix_copyn_fma3));
                 if (buffers == 8)
                     PTEST_SEPARATOR2;
                 else

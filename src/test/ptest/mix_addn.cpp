@@ -26,7 +26,7 @@
 #include <lsp-plug.in/dsp/dsp.h>
 
 #define MIN_RANK    6
-#define MAX_RANK    14
+#define MAX_RANK    12
 
 namespace lsp
 {
@@ -67,6 +67,12 @@ namespace lsp
         namespace sse
         {
             void mix_addn(float *dst, const float * const *v, const float *k, size_t inputs, size_t samples);
+        }
+
+        namespace avx
+        {
+            void mix_addn(float *dst, const float * const *v, const float *k, size_t inputs, size_t samples);
+            void mix_addn_fma3(float *dst, const float * const *v, const float *k, size_t inputs, size_t samples);
         }
     )
 
@@ -126,6 +132,8 @@ PTEST_BEGIN("dsp", mix_addn, 1, 1000)
                 CALL(fmadd_mix_addn);
                 CALL(generic::mix_addn);
                 IF_ARCH_X86(CALL(sse::mix_addn));
+                IF_ARCH_X86(CALL(avx::mix_addn));
+                IF_ARCH_X86(CALL(avx::mix_addn_fma3));
                 if (buffers == 8)
                     PTEST_SEPARATOR2;
                 else
