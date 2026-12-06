@@ -1,6 +1,6 @@
 /*
- * Copyright (C) 2020 Linux Studio Plugins Project <https://lsp-plug.in/>
- *           (C) 2020 Vladimir Sadovnikov <sadko4u@gmail.com>
+ * Copyright (C) 2026 Linux Studio Plugins Project <https://lsp-plug.in/>
+ *           (C) 2026 Vladimir Sadovnikov <sadko4u@gmail.com>
  *
  * This file is part of lsp-dsp-lib
  * Created on: 31 мар. 2020 г.
@@ -45,6 +45,10 @@ namespace lsp
             void mix2(float *dst, const float *src, float k1, float k2, size_t count);
             void mix_copy2(float *dst, const float *src1, const float *src2, float k1, float k2, size_t count);
             void mix_add2(float *dst, const float *src1, const float *src2, float k1, float k2, size_t count);
+
+            void mix2_fma3(float *dst, const float *src, float k1, float k2, size_t count);
+            void mix_copy2_fma3(float *dst, const float *src1, const float *src2, float k1, float k2, size_t count);
+            void mix_add2_fma3(float *dst, const float *src1, const float *src2, float k1, float k2, size_t count);
         }
 
         namespace avx512
@@ -164,8 +168,11 @@ UTEST_BEGIN("dsp", mix2)
         IF_ARCH_X86(CALL(generic::mix_add2, sse::mix_add2, 16));
 
         IF_ARCH_X86(CALL(generic::mix2, avx::mix2, 32));
+        IF_ARCH_X86(CALL(generic::mix2, avx::mix2_fma3, 32));
         IF_ARCH_X86(CALL(generic::mix_copy2, avx::mix_copy2, 32));
+        IF_ARCH_X86(CALL(generic::mix_copy2, avx::mix_copy2_fma3, 32));
         IF_ARCH_X86(CALL(generic::mix_add2, avx::mix_add2, 32));
+        IF_ARCH_X86(CALL(generic::mix_add2, avx::mix_add2_fma3, 32));
 
         IF_ARCH_X86(CALL(generic::mix2, avx512::mix2, 64));
         IF_ARCH_X86(CALL(generic::mix_copy2, avx512::mix_copy2, 64));

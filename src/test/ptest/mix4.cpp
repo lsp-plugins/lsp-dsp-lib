@@ -82,7 +82,7 @@ namespace lsp
     typedef void (* mix_dst4_t)(float *dst, const float *src1, const float *src2, const float *src3, const float *src4, float k1, float k2, float k3, float k4, size_t count);
 }
 
-PTEST_BEGIN("dsp", mix4, 5, 1000)
+PTEST_BEGIN("dsp", mix4, 1, 1000)
 
 void call(const char *label, float **src, mix4_t func, size_t count)
 {
