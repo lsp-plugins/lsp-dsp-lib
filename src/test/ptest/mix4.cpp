@@ -1,6 +1,6 @@
 /*
- * Copyright (C) 2024 Linux Studio Plugins Project <https://lsp-plug.in/>
- *           (C) 2024 Vladimir Sadovnikov <sadko4u@gmail.com>
+ * Copyright (C) 2026 Linux Studio Plugins Project <https://lsp-plug.in/>
+ *           (C) 2026 Vladimir Sadovnikov <sadko4u@gmail.com>
  *
  * This file is part of lsp-dsp-lib
  * Created on: 10 дек. 2024 г.
@@ -50,6 +50,10 @@ namespace lsp
             void mix4(float *dst, const float *src1, const float *src2, const float *src3, float k1, float k2, float k3, float k4, size_t count);
             void mix_copy4(float *dst, const float *src1, const float *src2, const float *src3, const float *src4, float k1, float k2, float k3, float k4, size_t count);
             void mix_add4(float *dst, const float *src1, const float *src2, const float *src3, const float *src4, float k1, float k2, float k3, float k4, size_t count);
+
+            void mix4_fma3(float *dst, const float *src1, const float *src2, const float *src3, float k1, float k2, float k3, float k4, size_t count);
+            void mix_copy4_fma3(float *dst, const float *src1, const float *src2, const float *src3, const float *src4, float k1, float k2, float k3, float k4, size_t count);
+            void mix_add4_fma3(float *dst, const float *src1, const float *src2, const float *src3, const float *src4, float k1, float k2, float k3, float k4, size_t count);
         }
 
         namespace avx512
@@ -141,6 +145,7 @@ PTEST_MAIN
         CALL(generic::mix4);
         IF_ARCH_X86(CALL(sse::mix4));
         IF_ARCH_X86(CALL(avx::mix4));
+        IF_ARCH_X86(CALL(avx::mix4_fma3));
         IF_ARCH_X86(CALL(avx512::mix4));
         IF_ARCH_ARM(CALL(neon_d32::mix4));
         IF_ARCH_AARCH64(CALL(asimd::mix4));
@@ -149,6 +154,7 @@ PTEST_MAIN
         CALL(generic::mix_copy4);
         IF_ARCH_X86(CALL(sse::mix_copy4));
         IF_ARCH_X86(CALL(avx::mix_copy4));
+        IF_ARCH_X86(CALL(avx::mix_copy4_fma3));
         IF_ARCH_X86(CALL(avx512::mix_copy4));
         IF_ARCH_ARM(CALL(neon_d32::mix_copy4));
         IF_ARCH_AARCH64(CALL(asimd::mix_copy4));
@@ -157,6 +163,7 @@ PTEST_MAIN
         CALL(generic::mix_add4);
         IF_ARCH_X86(CALL(sse::mix_add4));
         IF_ARCH_X86(CALL(avx::mix_add4));
+        IF_ARCH_X86(CALL(avx::mix_add4_fma3));
         IF_ARCH_X86(CALL(avx512::mix_add4));
         IF_ARCH_ARM(CALL(neon_d32::mix_add4));
         IF_ARCH_AARCH64(CALL(asimd::mix_add4));
