@@ -72,6 +72,7 @@ namespace lsp
     #include <private/dsp/arch/generic/mix.h>
     #include <private/dsp/arch/generic/pan.h>
     #include <private/dsp/arch/generic/3dmath.h>
+    #include <private/dsp/arch/generic/vmix.h>
 
     #include <private/dsp/arch/generic/coding.h>
 
@@ -347,6 +348,11 @@ namespace lsp
             EXPORT1(mix4);
             EXPORT1(mix_copy4);
             EXPORT1(mix_add4);
+            EXPORT1(mixn);
+            EXPORT1(mix_addn);
+
+            EXPORT1(vmix);
+            EXPORT1(vmix_add);
 
             EXPORT1(depan_lin);
             EXPORT1(depan_eqpow);

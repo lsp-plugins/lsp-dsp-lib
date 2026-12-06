@@ -1,6 +1,6 @@
 /*
- * Copyright (C) 2020 Linux Studio Plugins Project <https://lsp-plug.in/>
- *           (C) 2020 Vladimir Sadovnikov <sadko4u@gmail.com>
+ * Copyright (C) 2026 Linux Studio Plugins Project <https://lsp-plug.in/>
+ *           (C) 2026 Vladimir Sadovnikov <sadko4u@gmail.com>
  *
  * This file is part of lsp-dsp-lib
  * Created on: 31 мар. 2020 г.
@@ -92,7 +92,50 @@ namespace lsp
             while (count--)
                 *(dst++) += *(src1++) * k1 + *(src2++) * k2 + *(src3++) * k3 + *(src4++) * k4;
         }
-    }
-}
+
+        void mixn(float *dst, const float * const *v, const float *k, size_t inputs, size_t samples)
+        {
+            if (inputs < 2)
+            {
+                if (inputs > 0)
+                    dsp::mul_k3(dst, v[0], k[0], samples);
+                else // inputs == 0
+                    dsp::fill(dst, 0.0f, samples);
+                return;
+            }
+
+            for (size_t i=0; i<samples; ++i)
+            {
+                float mix   = v[0][i]*k[0];
+                for (size_t j=1; j<inputs; ++j)
+                    mix        += v[j][i] * k[j];
+
+                dst[i]      = mix;
+            }
+        }
+
+        void mix_addn(float *dst, const float * const *v, const float *k, size_t inputs, size_t samples)
+        {
+            if (inputs < 2)
+            {
+                if (inputs > 0)
+                    dsp::mul_k3(dst, v[0], k[0], samples);
+                else // inputs == 0
+                    dsp::fill(dst, 0.0f, samples);
+                return;
+            }
+
+            for (size_t i=0; i<samples; ++i)
+            {
+                float mix   = v[0][i]*k[0];
+                for (size_t j=1; j<inputs; ++j)
+                    mix        += v[j][i] * k[j];
+
+                dst[i]     += mix;
+            }
+        }
+
+    } /* namespace generic */
+} /* namespace lsp */
 
 #endif /* PRIVATE_DSP_ARCH_GENERIC_MIX_H_ */
