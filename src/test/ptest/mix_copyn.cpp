@@ -82,6 +82,13 @@ namespace lsp
         }
     )
 
+    IF_ARCH_ARM(
+        namespace neon_d32
+        {
+            void mix_copyn(float *dst, const float * const *v, const float *k, size_t inputs, size_t samples);
+        }
+    )
+
     typedef void (* mix_dstn_t)(float *dst, const float * const *v, const float *k, size_t inputs, size_t samples);
 }
 
@@ -140,6 +147,7 @@ PTEST_BEGIN("dsp", mix_copyn, 1, 1000)
                 IF_ARCH_X86(CALL(avx::mix_copyn));
                 IF_ARCH_X86(CALL(avx::mix_copyn_fma3));
                 IF_ARCH_X86(CALL(avx512::mix_copyn));
+                IF_ARCH_ARM(CALL(neon_d32::mix_copyn));
                 if (buffers == 8)
                     PTEST_SEPARATOR2;
                 else
