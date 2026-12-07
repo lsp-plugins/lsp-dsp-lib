@@ -27,8 +27,9 @@
     #include <private/dsp/exports.h>
     #include <lsp-plug.in/dsp/dsp.h>
     #include <lsp-plug.in/stdlib/math.h>
-    #include <lsp-plug.in/stdlib/string.h>
     #include <lsp-plug.in/stdlib/stdio.h>
+    #include <lsp-plug.in/stdlib/stdlib.h>
+    #include <lsp-plug.in/stdlib/string.h>
 
     #ifdef LSP_TESTING
         #include <lsp-plug.in/test-fw/test.h>
@@ -53,7 +54,7 @@
     {
         namespace sse
         {
-            extern void dsp_init(const cpuid_t *f);
+            extern void dsp_init(const cpuid_t *f, bool enable);
         }
 
         namespace sse2
@@ -171,6 +172,20 @@
             }
             #define EXPORT1(function)                   EXPORT2(function, function)
 
+            static const bool check_not_disabled(const char *name)
+            {
+                const char *value = getenv(name);
+                if (value == NULL)
+                    return true;
+                if (!(strcmp(value, "1")))
+                    return false;
+                if (!(strcmp(value, "on")))
+                    return false;
+                if (!(strcmp(value, "yes")))
+                    return false;
+                return true;
+            }
+
             void dsp_init(const cpuid_t *f)
             {
                 // Save previous entry points
@@ -188,13 +203,32 @@
                 EXPORT2(pbgra32_set_alpha, pabc32_set_alpha);
 
                 // Initialize extensions
-                sse::dsp_init(f);
-                sse2::dsp_init(f);
-                sse3::dsp_init(f);
-                sse4::dsp_init(f);
-                avx::dsp_init(f);
-                avx2::dsp_init(f);
-                avx512::dsp_init(f);
+                bool sse_on     = check_not_disabled("LSP_DSP_NO_SSE");
+
+                sse::dsp_init(f, sse_on);
+                if (sse_on)
+                {
+                    if (check_not_disabled("LSP_DSP_NO_SSE2"))
+                    {
+                        sse2::dsp_init(f);
+                        if (check_not_disabled("LSP_DSP_NO_SSE3"))
+                        {
+                            sse3::dsp_init(f);
+                            if (check_not_disabled("LSP_DSP_NO_SSE4"))
+                                sse4::dsp_init(f);
+                        }
+                    }
+                }
+
+                if (check_not_disabled("LSP_DSP_NO_AVX"))
+                {
+                    avx::dsp_init(f);
+                    if (check_not_disabled("LSP_DSP_NO_AVX2"))
+                        avx2::dsp_init(f);
+                }
+
+                if (check_not_disabled("LSP_DSP_NO_AVX512"))
+                    avx512::dsp_init(f);
             }
 
             #undef EXPORT1

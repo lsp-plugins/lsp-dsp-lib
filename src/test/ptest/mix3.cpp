@@ -50,6 +50,10 @@ namespace lsp
             void mix3(float *dst, const float *src1, const float *src2, float k1, float k2, float k3, size_t count);
             void mix_copy3(float *dst, const float *src1, const float *src2, const float *src3, float k1, float k2, float k3, size_t count);
             void mix_add3(float *dst, const float *src1, const float *src2, const float *src3, float k1, float k2, float k3, size_t count);
+
+            void mix3_fma3(float *dst, const float *src1, const float *src2, float k1, float k2, float k3, size_t count);
+            void mix_copy3_fma3(float *dst, const float *src1, const float *src2, const float *src3, float k1, float k2, float k3, size_t count);
+            void mix_add3_fma3(float *dst, const float *src1, const float *src2, const float *src3, float k1, float k2, float k3, size_t count);
         }
 
         namespace avx512
@@ -82,7 +86,7 @@ namespace lsp
     typedef void (* mix_dst3_t)(float *dst, const float *src1, const float *src2, const float *src3, float k1, float k2, float k3, size_t count);
 }
 
-PTEST_BEGIN("dsp", mix3, 5, 1000)
+PTEST_BEGIN("dsp", mix3, 1, 1000)
 
 void call(const char *label, float **src, mix3_t func, size_t count)
 {
@@ -143,6 +147,7 @@ PTEST_MAIN
         CALL(generic::mix3);
         IF_ARCH_X86(CALL(sse::mix3));
         IF_ARCH_X86(CALL(avx::mix3));
+        IF_ARCH_X86(CALL(avx::mix3_fma3));
         IF_ARCH_X86(CALL(avx512::mix3));
         IF_ARCH_ARM(CALL(neon_d32::mix3));
         IF_ARCH_AARCH64(CALL(asimd::mix3));
@@ -151,6 +156,7 @@ PTEST_MAIN
         CALL(generic::mix_copy3);
         IF_ARCH_X86(CALL(sse::mix_copy3));
         IF_ARCH_X86(CALL(avx::mix_copy3));
+        IF_ARCH_X86(CALL(avx::mix_copy3_fma3));
         IF_ARCH_X86(CALL(avx512::mix_copy3));
         IF_ARCH_ARM(CALL(neon_d32::mix_copy3));
         IF_ARCH_AARCH64(CALL(asimd::mix_copy3));
@@ -159,6 +165,7 @@ PTEST_MAIN
         CALL(generic::mix_add3);
         IF_ARCH_X86(CALL(sse::mix_add3));
         IF_ARCH_X86(CALL(avx::mix_add3));
+        IF_ARCH_X86(CALL(avx::mix_add3_fma3));
         IF_ARCH_X86(CALL(avx512::mix_add3));
         IF_ARCH_ARM(CALL(neon_d32::mix_add3));
         IF_ARCH_AARCH64(CALL(asimd::mix_add3));

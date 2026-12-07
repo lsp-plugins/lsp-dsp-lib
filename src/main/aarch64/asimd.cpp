@@ -111,7 +111,7 @@
                 dsp_finish(ctx);
             }
 
-            void dsp_init(const cpuid_t *f)
+            void dsp_init(const cpuid_t *f, bool enabled)
             {
                 if ((f->hwcap[0] & (CPU_HWCAP0_ASIMD)) != (CPU_HWCAP0_ASIMD))
                     return;
@@ -123,6 +123,9 @@
                 // Export basic functions
                 EXPORT1(start);
                 EXPORT1(finish);
+
+                if (!enabled)
+                    return;
 
                 // Export functions
                 EXPORT1(copy);
@@ -340,9 +343,11 @@
                 EXPORT1(mix_copy2);
                 EXPORT1(mix_copy3);
                 EXPORT1(mix_copy4);
+                EXPORT1(mix_copyn);
                 EXPORT1(mix_add2);
                 EXPORT1(mix_add3);
                 EXPORT1(mix_add4);
+                EXPORT1(mix_addn);
 
                 EXPORT1(depan_lin);
                 EXPORT1(depan_eqpow);

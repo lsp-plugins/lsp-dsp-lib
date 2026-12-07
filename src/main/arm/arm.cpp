@@ -27,6 +27,7 @@
 #include <private/dsp/exports.h>
 #include <lsp-plug.in/dsp/dsp.h>
 #include <lsp-plug.in/stdlib/math.h>
+#include <lsp-plug.in/stdlib/stdlib.h>
 #include <lsp-plug.in/stdlib/string.h>
 
 // Test framework
@@ -74,6 +75,20 @@ namespace lsp
         }
         #define EXPORT1(function)                   EXPORT2(function, function)
 
+        static const bool check_not_disabled(const char *name)
+        {
+            const char *value = getenv(name);
+            if (value == NULL)
+                return true;
+            if (!(strcmp(value, "1")))
+                return false;
+            if (!(strcmp(value, "on")))
+                return false;
+            if (!(strcmp(value, "yes")))
+                return false;
+            return true;
+        }
+
         void dsp_init(const cpuid_t *f)
         {
             if (f->hwcap[0] & CPU_HWCAP0_VFP)
@@ -88,7 +103,8 @@ namespace lsp
             }
 
             // Initialize support of NEON functions with D-32 registers
-            neon_d32::dsp_init(f);
+            if (check_not_disabled("LSP_DSP_NO_NEON"))
+                neon_d32::dsp_init(f);
         }
     } /* namespace arm */
 } /* namespace lsp */

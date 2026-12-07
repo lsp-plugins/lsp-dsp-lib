@@ -450,9 +450,11 @@
                 EXPORT1(mix_copy2);
                 EXPORT1(mix_copy3);
                 EXPORT1(mix_copy4);
+                EXPORT1(mix_copyn);
                 EXPORT1(mix_add2);
                 EXPORT1(mix_add3);
                 EXPORT1(mix_add4);
+                EXPORT1(mix_addn);
 
                 EXPORT1(depan_lin);
                 EXPORT1(depan_eqpow);

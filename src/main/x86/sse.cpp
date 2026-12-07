@@ -107,7 +107,7 @@
             }
             #define EXPORT1(function)                   EXPORT2(function, function);
 
-            void dsp_init(const cpuid_t *f)
+            void dsp_init(const cpuid_t *f, bool enabled)
             {
                 if ((f->hwcap[0] & CPU_HWCAP0_SSE) != CPU_HWCAP0_SSE)
                     return;
@@ -125,6 +125,9 @@
                 // Export routines
                 EXPORT1(start);
                 EXPORT1(finish);
+
+                if (!enabled)
+                    return;
 
                 if (!feature_check(f, FEAT_FAST_MOVS))
                 {
@@ -314,6 +317,8 @@
                 EXPORT1(mix4);
                 EXPORT1(mix_copy4);
                 EXPORT1(mix_add4);
+                EXPORT1(mix_copyn);
+                EXPORT1(mix_addn);
 
                 EXPORT1(lerp_vvv);
                 EXPORT1(lerp_vvk);

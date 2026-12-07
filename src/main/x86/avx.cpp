@@ -328,6 +328,8 @@
                 CEXPORT1(favx, mix4);
                 CEXPORT1(favx, mix_copy4);
                 CEXPORT1(favx, mix_add4);
+                CEXPORT1(favx, mix_copyn);
+                CEXPORT1(favx, mix_addn);
 
                 CEXPORT1(favx, depan_lin);
                 CEXPORT1(favx, depan_eqpow);
@@ -537,6 +539,18 @@
                     CEXPORT2(favx, pmix_v2, lerp_vvv_fma3);
                     CEXPORT2(favx, pmix_k1, pmix_k1_fma3);
                     CEXPORT2(favx, pmix_k2, lerp_vvk_fma3);
+
+                    CEXPORT2(favx, mix2, mix2_fma3);
+                    CEXPORT2(favx, mix_copy2, mix_copy2_fma3);
+                    CEXPORT2(favx, mix_add2, mix_add2_fma3);
+                    CEXPORT2(favx, mix3, mix3_fma3);
+                    CEXPORT2(favx, mix_copy3, mix_copy3_fma3);
+                    CEXPORT2(favx, mix_add3, mix_add3_fma3);
+                    CEXPORT2(favx, mix4, mix4_fma3);
+                    CEXPORT2(favx, mix_copy4, mix_copy4_fma3);
+                    CEXPORT2(favx, mix_add4, mix_add4_fma3);
+                    CEXPORT2(favx, mix_copyn, mix_copyn_fma3);
+                    CEXPORT2(favx, mix_addn, mix_addn_fma3);
 
                     CEXPORT2(favx, lerp_vvv, lerp_vvv_fma3);
                     CEXPORT2(favx, lerp_vvk, lerp_vvk_fma3);
