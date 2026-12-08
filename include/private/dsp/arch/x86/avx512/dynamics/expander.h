@@ -212,7 +212,7 @@ namespace lsp
         void uexpander_x1_gain(float *dst, const float *src, const dsp::expander_knee_t *c, size_t count)
         {
             IF_ARCH_X86(
-                expander_knee_t knee __lsp_aligned64;
+                expander_knee_t knee[2] __lsp_aligned64;
                 float mem[64] __lsp_aligned64;
                 float stub[16] __lsp_aligned64;
                 size_t mask;
@@ -294,7 +294,8 @@ namespace lsp
                   [count] "+r" (count),
                   [mask] "=&r" (mask)
                 : [exp] "r" (c),
-                  [knee] "o" (knee),
+                  [knee] "o" (knee[1]),
+                  [KNEE] "m" (knee),
                   [mem] "o" (mem),
                   [stub] "o" (stub),
                   [X2C] "o" (expander_const),
@@ -312,7 +313,7 @@ namespace lsp
         void uexpander_x1_curve(float *dst, const float *src, const dsp::expander_knee_t *c, size_t count)
         {
             IF_ARCH_X86(
-                expander_knee_t knee __lsp_aligned64;
+                expander_knee_t knee[2] __lsp_aligned64;
                 float mem[64] __lsp_aligned64;
                 float stub[16] __lsp_aligned64;
                 size_t mask;
@@ -401,7 +402,8 @@ namespace lsp
                   [count] "+r" (count),
                   [mask] "=&r" (mask)
                 : [exp] "r" (c),
-                  [knee] "o" (knee),
+                  [knee] "o" (knee[1]),
+                  [KNEE] "m" (knee),
                   [mem] "o" (mem),
                   [stub] "o" (stub),
                   [X2C] "o" (expander_const),
@@ -574,7 +576,7 @@ namespace lsp
         void dexpander_x1_gain(float *dst, const float *src, const dsp::expander_knee_t *c, size_t count)
         {
             IF_ARCH_X86(
-                expander_knee_t knee __lsp_aligned64;
+                expander_knee_t knee[2] __lsp_aligned64;
                 float mem[64] __lsp_aligned64;
                 float stub[16] __lsp_aligned64;
                 size_t mask;
@@ -656,7 +658,8 @@ namespace lsp
                   [count] "+r" (count),
                   [mask] "=&r" (mask)
                 : [exp] "r" (c),
-                  [knee] "o" (knee),
+                  [knee] "o" (knee[1]),
+                  [KNEE] "m" (knee),
                   [mem] "o" (mem),
                   [stub] "o" (stub),
                   [X2C] "o" (expander_const),
@@ -674,7 +677,7 @@ namespace lsp
         void dexpander_x1_curve(float *dst, const float *src, const dsp::expander_knee_t *c, size_t count)
         {
             IF_ARCH_X86(
-                expander_knee_t knee __lsp_aligned64;
+                expander_knee_t knee[2] __lsp_aligned64;
                 float mem[64] __lsp_aligned64;
                 float stub[16] __lsp_aligned64;
                 size_t mask;
@@ -763,7 +766,8 @@ namespace lsp
                   [count] "+r" (count),
                   [mask] "=&r" (mask)
                 : [exp] "r" (c),
-                  [knee] "o" (knee),
+                  [knee] "o" (knee[1]),
+                  [KNEE] "m" (knee),
                   [mem] "o" (mem),
                   [stub] "o" (stub),
                   [X2C] "o" (expander_const),

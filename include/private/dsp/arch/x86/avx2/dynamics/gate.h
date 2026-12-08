@@ -1,6 +1,6 @@
 /*
- * Copyright (C) 2023 Linux Studio Plugins Project <https://lsp-plug.in/>
- *           (C) 2023 Vladimir Sadovnikov <sadko4u@gmail.com>
+ * Copyright (C) 2026 Linux Studio Plugins Project <https://lsp-plug.in/>
+ *           (C) 2026 Vladimir Sadovnikov <sadko4u@gmail.com>
  *
  * This file is part of lsp-dsp-lib
  * Created on: 19 окт. 2023 г.
@@ -277,7 +277,7 @@ namespace lsp
         void gate_x1_gain(float *dst, const float *src, const dsp::gate_knee_t *c, size_t count)
         {
             IF_ARCH_X86(
-                gate_knee_t knee __lsp_aligned32;
+                gate_knee_t knee[2] __lsp_aligned32;
                 float mem[16] __lsp_aligned32;
                 float stub[8] __lsp_aligned32;
                 size_t mask;
@@ -349,7 +349,8 @@ namespace lsp
                   [count] "+r" (count),
                   [mask] "=&r" (mask)
                 : [gate] "r" (c),
-                  [knee] "o" (knee),
+                  [knee] "o" (knee[1]),
+                  [KNEE] "m" (knee),
                   [mem] "o" (mem),
                   [stub] "o" (stub),
                   [G2C] "o" (gate_const),
@@ -367,7 +368,7 @@ namespace lsp
         void x64_gate_x1_gain(float *dst, const float *src, const dsp::gate_knee_t *c, size_t count)
         {
             IF_ARCH_X86(
-                gate_knee_t knee __lsp_aligned32;
+                gate_knee_t knee[2] __lsp_aligned32;
                 float mem[32] __lsp_aligned32;
                 float stub[8] __lsp_aligned32;
                 size_t mask;
@@ -455,7 +456,8 @@ namespace lsp
                   [count] "+r" (count),
                   [mask] "=&r" (mask)
                 : [gate] "r" (c),
-                  [knee] "o" (knee),
+                  [knee] "o" (knee[1]),
+                  [KNEE] "m" (knee),
                   [mem] "o" (mem),
                   [stub] "o" (stub),
                   [G2C] "o" (gate_const),
@@ -475,7 +477,7 @@ namespace lsp
         void gate_x1_curve(float *dst, const float *src, const dsp::gate_knee_t *c, size_t count)
         {
             IF_ARCH_X86(
-                gate_knee_t knee __lsp_aligned32;
+                gate_knee_t knee[2] __lsp_aligned32;
                 float mem[16] __lsp_aligned32;
                 float stub[8] __lsp_aligned32;
                 size_t mask;
@@ -553,7 +555,8 @@ namespace lsp
                   [count] "+r" (count),
                   [mask] "=&r" (mask)
                 : [gate] "r" (c),
-                  [knee] "o" (knee),
+                  [knee] "o" (knee[1]),
+                  [KNEE] "m" (knee),
                   [mem] "o" (mem),
                   [stub] "o" (stub),
                   [G2C] "o" (gate_const),
@@ -571,7 +574,7 @@ namespace lsp
         void x64_gate_x1_curve(float *dst, const float *src, const dsp::gate_knee_t *c, size_t count)
         {
             IF_ARCH_X86(
-                comp_knee_t knee __lsp_aligned32;
+                comp_knee_t knee[2] __lsp_aligned32;
                 float mem[32] __lsp_aligned32;
                 float stub[8] __lsp_aligned32;
                 size_t mask;
@@ -669,7 +672,8 @@ namespace lsp
                   [count] "+r" (count),
                   [mask] "=&r" (mask)
                 : [gate] "r" (c),
-                  [knee] "o" (knee),
+                  [knee] "o" (knee[1]),
+                  [KNEE] "m" (knee),
                   [mem] "o" (mem),
                   [stub] "o" (stub),
                   [G2C] "o" (gate_const),
@@ -881,7 +885,7 @@ namespace lsp
         void gate_x1_gain_fma3(float *dst, const float *src, const dsp::gate_knee_t *c, size_t count)
         {
             IF_ARCH_X86(
-                gate_knee_t knee __lsp_aligned32;
+                gate_knee_t knee[2] __lsp_aligned32;
                 float mem[16] __lsp_aligned32;
                 float stub[8] __lsp_aligned32;
                 size_t mask;
@@ -953,7 +957,8 @@ namespace lsp
                   [count] "+r" (count),
                   [mask] "=&r" (mask)
                 : [gate] "r" (c),
-                  [knee] "o" (knee),
+                  [knee] "o" (knee[1]),
+                  [KNEE] "m" (knee),
                   [mem] "o" (mem),
                   [stub] "o" (stub),
                   [G2C] "o" (gate_const),
@@ -971,7 +976,7 @@ namespace lsp
         void x64_gate_x1_gain_fma3(float *dst, const float *src, const dsp::gate_knee_t *c, size_t count)
         {
             IF_ARCH_X86(
-                gate_knee_t knee __lsp_aligned32;
+                gate_knee_t knee[2] __lsp_aligned32;
                 float mem[32] __lsp_aligned32;
                 float stub[8] __lsp_aligned32;
                 size_t mask;
@@ -1059,7 +1064,8 @@ namespace lsp
                   [count] "+r" (count),
                   [mask] "=&r" (mask)
                 : [gate] "r" (c),
-                  [knee] "o" (knee),
+                  [knee] "o" (knee[1]),
+                  [KNEE] "m" (knee),
                   [mem] "o" (mem),
                   [stub] "o" (stub),
                   [G2C] "o" (gate_const),
@@ -1079,7 +1085,7 @@ namespace lsp
         void gate_x1_curve_fma3(float *dst, const float *src, const dsp::gate_knee_t *c, size_t count)
         {
             IF_ARCH_X86(
-                gate_knee_t knee __lsp_aligned32;
+                gate_knee_t knee[2] __lsp_aligned32;
                 float mem[16] __lsp_aligned32;
                 float stub[8] __lsp_aligned32;
                 size_t mask;
@@ -1157,7 +1163,8 @@ namespace lsp
                   [count] "+r" (count),
                   [mask] "=&r" (mask)
                 : [gate] "r" (c),
-                  [knee] "o" (knee),
+                  [knee] "o" (knee[1]),
+                  [KNEE] "m" (knee),
                   [mem] "o" (mem),
                   [stub] "o" (stub),
                   [G2C] "o" (gate_const),
@@ -1175,7 +1182,7 @@ namespace lsp
         void x64_gate_x1_curve_fma3(float *dst, const float *src, const dsp::gate_knee_t *c, size_t count)
         {
             IF_ARCH_X86(
-                comp_knee_t knee __lsp_aligned32;
+                comp_knee_t knee[2] __lsp_aligned32;
                 float mem[32] __lsp_aligned32;
                 float stub[8] __lsp_aligned32;
                 size_t mask;
@@ -1273,7 +1280,8 @@ namespace lsp
                   [count] "+r" (count),
                   [mask] "=&r" (mask)
                 : [gate] "r" (c),
-                  [knee] "o" (knee),
+                  [knee] "o" (knee[1]),
+                  [KNEE] "m" (knee),
                   [mem] "o" (mem),
                   [stub] "o" (stub),
                   [G2C] "o" (gate_const),

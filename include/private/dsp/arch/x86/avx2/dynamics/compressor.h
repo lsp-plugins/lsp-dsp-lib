@@ -1,6 +1,6 @@
 /*
- * Copyright (C) 2023 Linux Studio Plugins Project <https://lsp-plug.in/>
- *           (C) 2023 Vladimir Sadovnikov <sadko4u@gmail.com>
+ * Copyright (C) 2026 Linux Studio Plugins Project <https://lsp-plug.in/>
+ *           (C) 2026 Vladimir Sadovnikov <sadko4u@gmail.com>
  *
  * This file is part of lsp-dsp-lib
  * Created on: 6 окт. 2023 г.
@@ -307,7 +307,7 @@ namespace lsp
         void compressor_x2_gain(float *dst, const float *src, const dsp::compressor_x2_t *c, size_t count)
         {
             IF_ARCH_X86(
-                comp_knee_t knee[2] __lsp_aligned32;
+                comp_knee_t knee[3] __lsp_aligned32;
                 float mem[48] __lsp_aligned32;
                 float stub[16] __lsp_aligned32;
                 size_t mask;
@@ -380,7 +380,8 @@ namespace lsp
                   [count] "+r" (count),
                   [mask] "=&r" (mask)
                 : [comp] "r" (c),
-                  [knee] "o" (knee),
+                  [knee] "o" (knee[1]),
+                  [KNEE] "m" (knee),
                   [mem] "o" (mem),
                   [stub] "o" (stub),
                   [C2C] "o" (compressor_const),
@@ -398,7 +399,7 @@ namespace lsp
         void x64_compressor_x2_gain(float *dst, const float *src, const dsp::compressor_x2_t *c, size_t count)
         {
             IF_ARCH_X86(
-                comp_knee_t knee[2] __lsp_aligned32;
+                comp_knee_t knee[3] __lsp_aligned32;
                 float mem[96] __lsp_aligned32;
                 float stub[16] __lsp_aligned32;
                 size_t mask;
@@ -487,7 +488,8 @@ namespace lsp
                   [count] "+r" (count),
                   [mask] "=&r" (mask)
                 : [comp] "r" (c),
-                  [knee] "o" (knee),
+                  [knee] "o" (knee[1]),
+                  [KNEE] "m" (knee),
                   [mem] "o" (mem),
                   [stub] "o" (stub),
                   [C2C] "o" (compressor_const),
@@ -507,7 +509,7 @@ namespace lsp
         void compressor_x2_curve(float *dst, const float *src, const dsp::compressor_x2_t *c, size_t count)
         {
             IF_ARCH_X86(
-                comp_knee_t knee[2] __lsp_aligned32;
+                comp_knee_t knee[3] __lsp_aligned32;
                 float mem[48] __lsp_aligned32;
                 float stub[16] __lsp_aligned32;
                 size_t mask;
@@ -586,7 +588,8 @@ namespace lsp
                   [count] "+r" (count),
                   [mask] "=&r" (mask)
                 : [comp] "r" (c),
-                  [knee] "o" (knee),
+                  [knee] "o" (knee[1]),
+                  [KNEE] "m" (knee),
                   [mem] "o" (mem),
                   [stub] "o" (stub),
                   [C2C] "o" (compressor_const),
@@ -604,7 +607,7 @@ namespace lsp
         void x64_compressor_x2_curve(float *dst, const float *src, const dsp::compressor_x2_t *c, size_t count)
         {
             IF_ARCH_X86(
-                comp_knee_t knee[2] __lsp_aligned32;
+                comp_knee_t knee[3] __lsp_aligned32;
                 float mem[96] __lsp_aligned32;
                 float stub[16] __lsp_aligned32;
                 size_t mask;
@@ -703,7 +706,8 @@ namespace lsp
                   [count] "+r" (count),
                   [mask] "=&r" (mask)
                 : [comp] "r" (c),
-                  [knee] "o" (knee),
+                  [knee] "o" (knee[1]),
+                  [KNEE] "m" (knee),
                   [mem] "o" (mem),
                   [stub] "o" (stub),
                   [C2C] "o" (compressor_const),
@@ -959,7 +963,7 @@ namespace lsp
     void compressor_x2_gain_fma3(float *dst, const float *src, const dsp::compressor_x2_t *c, size_t count)
     {
         IF_ARCH_X86(
-            comp_knee_t knee[2] __lsp_aligned32;
+            comp_knee_t knee[3] __lsp_aligned32;
             float mem[48] __lsp_aligned32;
             float stub[16] __lsp_aligned32;
             size_t mask;
@@ -1032,7 +1036,8 @@ namespace lsp
               [count] "+r" (count),
               [mask] "=&r" (mask)
             : [comp] "r" (c),
-              [knee] "o" (knee),
+              [knee] "o" (knee[1]),
+              [KNEE] "m" (knee),
               [mem] "o" (mem),
               [stub] "o" (stub),
               [C2C] "o" (compressor_const),
@@ -1050,7 +1055,7 @@ namespace lsp
         void x64_compressor_x2_gain_fma3(float *dst, const float *src, const dsp::compressor_x2_t *c, size_t count)
         {
             IF_ARCH_X86(
-                comp_knee_t knee[2] __lsp_aligned32;
+                comp_knee_t knee[3] __lsp_aligned32;
                 float mem[96] __lsp_aligned32;
                 float stub[16] __lsp_aligned32;
                 size_t mask;
@@ -1139,7 +1144,8 @@ namespace lsp
                   [count] "+r" (count),
                   [mask] "=&r" (mask)
                 : [comp] "r" (c),
-                  [knee] "o" (knee),
+                  [knee] "o" (knee[1]),
+                  [KNEE] "m" (knee),
                   [mem] "o" (mem),
                   [stub] "o" (stub),
                   [C2C] "o" (compressor_const),
@@ -1159,7 +1165,7 @@ namespace lsp
     void compressor_x2_curve_fma3(float *dst, const float *src, const dsp::compressor_x2_t *c, size_t count)
     {
         IF_ARCH_X86(
-            comp_knee_t knee[2] __lsp_aligned32;
+            comp_knee_t knee[3] __lsp_aligned32;
             float mem[48] __lsp_aligned32;
             float stub[16] __lsp_aligned32;
             size_t mask;
@@ -1238,7 +1244,8 @@ namespace lsp
               [count] "+r" (count),
               [mask] "=&r" (mask)
             : [comp] "r" (c),
-              [knee] "o" (knee),
+              [knee] "o" (knee[1]),
+              [KNEE] "m" (knee),
               [mem] "o" (mem),
               [stub] "o" (stub),
               [C2C] "o" (compressor_const),
@@ -1256,7 +1263,7 @@ namespace lsp
         void x64_compressor_x2_curve_fma3(float *dst, const float *src, const dsp::compressor_x2_t *c, size_t count)
         {
             IF_ARCH_X86(
-                comp_knee_t knee[2] __lsp_aligned32;
+                comp_knee_t knee[3] __lsp_aligned32;
                 float mem[96] __lsp_aligned32;
                 float stub[16] __lsp_aligned32;
                 size_t mask;
@@ -1355,7 +1362,8 @@ namespace lsp
                   [count] "+r" (count),
                   [mask] "=&r" (mask)
                 : [comp] "r" (c),
-                  [knee] "o" (knee),
+                  [knee] "o" (knee[1]),
+                  [KNEE] "m" (knee),
                   [mem] "o" (mem),
                   [stub] "o" (stub),
                   [C2C] "o" (compressor_const),
