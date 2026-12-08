@@ -32,18 +32,28 @@ namespace lsp
         void lanczos_resample_2x2(float *dst, const float *src, size_t count);
         void lanczos_resample_2x3(float *dst, const float *src, size_t count);
         void lanczos_resample_2x4(float *dst, const float *src, size_t count);
+        void lanczos_resample_2x16bit(float *dst, const float *src, size_t count);
+        void lanczos_resample_2x24bit(float *dst, const float *src, size_t count);
         void lanczos_resample_3x2(float *dst, const float *src, size_t count);
         void lanczos_resample_3x3(float *dst, const float *src, size_t count);
         void lanczos_resample_3x4(float *dst, const float *src, size_t count);
+        void lanczos_resample_3x16bit(float *dst, const float *src, size_t count);
+        void lanczos_resample_3x24bit(float *dst, const float *src, size_t count);
         void lanczos_resample_4x2(float *dst, const float *src, size_t count);
         void lanczos_resample_4x3(float *dst, const float *src, size_t count);
         void lanczos_resample_4x4(float *dst, const float *src, size_t count);
+        void lanczos_resample_4x16bit(float *dst, const float *src, size_t count);
+        void lanczos_resample_4x24bit(float *dst, const float *src, size_t count);
         void lanczos_resample_6x2(float *dst, const float *src, size_t count);
         void lanczos_resample_6x3(float *dst, const float *src, size_t count);
         void lanczos_resample_6x4(float *dst, const float *src, size_t count);
+        void lanczos_resample_6x16bit(float *dst, const float *src, size_t count);
+        void lanczos_resample_6x24bit(float *dst, const float *src, size_t count);
         void lanczos_resample_8x2(float *dst, const float *src, size_t count);
         void lanczos_resample_8x3(float *dst, const float *src, size_t count);
         void lanczos_resample_8x4(float *dst, const float *src, size_t count);
+        void lanczos_resample_8x16bit(float *dst, const float *src, size_t count);
+        void lanczos_resample_8x24bit(float *dst, const float *src, size_t count);
     }
 
     IF_ARCH_X86(
@@ -161,47 +171,59 @@ PTEST_BEGIN("dsp.resampling", oversampling, 5, 1000)
             call(out, in, RTEST_BUF_SIZE, n, #func, func)
 
         // Do tests
-        CALL(generic::lanczos_resample_2x2, 2);
-        IF_ARCH_X86(CALL(sse::lanczos_resample_2x2, 2));
-        IF_ARCH_X86(CALL(avx::lanczos_resample_2x2, 2));
-        IF_ARCH_ARM(CALL(neon_d32::lanczos_resample_2x2, 2));
-        IF_ARCH_AARCH64(CALL(asimd::lanczos_resample_2x2, 2));
-        PTEST_SEPARATOR;
-
-        CALL(generic::lanczos_resample_2x3, 2);
-        IF_ARCH_X86(CALL(sse::lanczos_resample_2x3, 2));
-        IF_ARCH_X86(CALL(avx::lanczos_resample_2x3, 2));
-        IF_ARCH_ARM(CALL(neon_d32::lanczos_resample_2x3, 2));
-        IF_ARCH_AARCH64(CALL(asimd::lanczos_resample_2x3, 2));
-        PTEST_SEPARATOR;
-
-        CALL(generic::lanczos_resample_2x4, 2);
-        IF_ARCH_X86(CALL(sse::lanczos_resample_2x4, 2));
-        IF_ARCH_X86(CALL(avx::lanczos_resample_2x4, 2));
-        IF_ARCH_ARM(CALL(neon_d32::lanczos_resample_2x4, 2));
-        IF_ARCH_AARCH64(CALL(asimd::lanczos_resample_2x4, 2));
-        PTEST_SEPARATOR;
-
-        CALL(generic::lanczos_resample_3x2, 3);
-        IF_ARCH_X86(CALL(sse::lanczos_resample_3x2, 3));
-        IF_ARCH_X86(CALL(avx::lanczos_resample_3x2, 3));
-        IF_ARCH_ARM(CALL(neon_d32::lanczos_resample_3x2, 3));
-        IF_ARCH_AARCH64(CALL(asimd::lanczos_resample_3x2, 3));
-        PTEST_SEPARATOR;
-
-        CALL(generic::lanczos_resample_3x3, 3);
-        IF_ARCH_X86(CALL(sse::lanczos_resample_3x3, 3));
-        IF_ARCH_X86(CALL(avx::lanczos_resample_3x3, 3));
-        IF_ARCH_ARM(CALL(neon_d32::lanczos_resample_3x3, 3));
-        IF_ARCH_AARCH64(CALL(asimd::lanczos_resample_3x3, 3));
-        PTEST_SEPARATOR;
-
-        CALL(generic::lanczos_resample_3x4, 3);
-        IF_ARCH_X86(CALL(sse::lanczos_resample_3x4, 3));
-        IF_ARCH_X86(CALL(avx::lanczos_resample_3x4, 3));
-        IF_ARCH_ARM(CALL(neon_d32::lanczos_resample_3x4, 3));
-        IF_ARCH_AARCH64(CALL(asimd::lanczos_resample_3x4, 3));
-        PTEST_SEPARATOR;
+//        CALL(generic::lanczos_resample_2x2, 2);
+//        IF_ARCH_X86(CALL(sse::lanczos_resample_2x2, 2));
+//        IF_ARCH_X86(CALL(avx::lanczos_resample_2x2, 2));
+//        IF_ARCH_ARM(CALL(neon_d32::lanczos_resample_2x2, 2));
+//        IF_ARCH_AARCH64(CALL(asimd::lanczos_resample_2x2, 2));
+//        PTEST_SEPARATOR;
+//
+//        CALL(generic::lanczos_resample_2x3, 2);
+//        IF_ARCH_X86(CALL(sse::lanczos_resample_2x3, 2));
+//        IF_ARCH_X86(CALL(avx::lanczos_resample_2x3, 2));
+//        IF_ARCH_ARM(CALL(neon_d32::lanczos_resample_2x3, 2));
+//        IF_ARCH_AARCH64(CALL(asimd::lanczos_resample_2x3, 2));
+//        PTEST_SEPARATOR;
+//
+//        CALL(generic::lanczos_resample_2x4, 2);
+//        IF_ARCH_X86(CALL(sse::lanczos_resample_2x4, 2));
+//        IF_ARCH_X86(CALL(avx::lanczos_resample_2x4, 2));
+//        IF_ARCH_ARM(CALL(neon_d32::lanczos_resample_2x4, 2));
+//        IF_ARCH_AARCH64(CALL(asimd::lanczos_resample_2x4, 2));
+//        PTEST_SEPARATOR;
+//
+//        CALL(generic::lanczos_resample_2x16bit, 2);
+//        PTEST_SEPARATOR;
+//
+//        CALL(generic::lanczos_resample_2x24bit, 2);
+//        PTEST_SEPARATOR;
+//
+//        CALL(generic::lanczos_resample_3x2, 3);
+//        IF_ARCH_X86(CALL(sse::lanczos_resample_3x2, 3));
+//        IF_ARCH_X86(CALL(avx::lanczos_resample_3x2, 3));
+//        IF_ARCH_ARM(CALL(neon_d32::lanczos_resample_3x2, 3));
+//        IF_ARCH_AARCH64(CALL(asimd::lanczos_resample_3x2, 3));
+//        PTEST_SEPARATOR;
+//
+//        CALL(generic::lanczos_resample_3x3, 3);
+//        IF_ARCH_X86(CALL(sse::lanczos_resample_3x3, 3));
+//        IF_ARCH_X86(CALL(avx::lanczos_resample_3x3, 3));
+//        IF_ARCH_ARM(CALL(neon_d32::lanczos_resample_3x3, 3));
+//        IF_ARCH_AARCH64(CALL(asimd::lanczos_resample_3x3, 3));
+//        PTEST_SEPARATOR;
+//
+//        CALL(generic::lanczos_resample_3x4, 3);
+//        IF_ARCH_X86(CALL(sse::lanczos_resample_3x4, 3));
+//        IF_ARCH_X86(CALL(avx::lanczos_resample_3x4, 3));
+//        IF_ARCH_ARM(CALL(neon_d32::lanczos_resample_3x4, 3));
+//        IF_ARCH_AARCH64(CALL(asimd::lanczos_resample_3x4, 3));
+//        PTEST_SEPARATOR;
+//
+//        CALL(generic::lanczos_resample_3x16bit, 3);
+//        PTEST_SEPARATOR;
+//
+//        CALL(generic::lanczos_resample_3x24bit, 3);
+//        PTEST_SEPARATOR;
 
         CALL(generic::lanczos_resample_4x2, 4);
         IF_ARCH_X86(CALL(sse::lanczos_resample_4x2, 4));
@@ -224,47 +246,65 @@ PTEST_BEGIN("dsp.resampling", oversampling, 5, 1000)
         IF_ARCH_AARCH64(CALL(asimd::lanczos_resample_4x4, 4));
         PTEST_SEPARATOR;
 
-        CALL(generic::lanczos_resample_6x2, 6);
-        IF_ARCH_X86(CALL(sse::lanczos_resample_6x2, 6));
-        IF_ARCH_X86(CALL(avx::lanczos_resample_6x2, 6));
-        IF_ARCH_ARM(CALL(neon_d32::lanczos_resample_6x2, 6));
-        IF_ARCH_AARCH64(CALL(asimd::lanczos_resample_6x2, 6));
+        CALL(generic::lanczos_resample_4x16bit, 4);
         PTEST_SEPARATOR;
 
-        CALL(generic::lanczos_resample_6x3, 6);
-        IF_ARCH_X86(CALL(sse::lanczos_resample_6x3, 6));
-        IF_ARCH_X86(CALL(avx::lanczos_resample_6x3, 6));
-        IF_ARCH_ARM(CALL(neon_d32::lanczos_resample_6x3, 6));
-        IF_ARCH_AARCH64(CALL(asimd::lanczos_resample_6x3, 6));
+        CALL(generic::lanczos_resample_4x24bit, 4);
         PTEST_SEPARATOR;
 
-        CALL(generic::lanczos_resample_6x4, 6);
-        IF_ARCH_X86(CALL(sse::lanczos_resample_6x4, 6));
-        IF_ARCH_X86(CALL(avx::lanczos_resample_6x4, 6));
-        IF_ARCH_ARM(CALL(neon_d32::lanczos_resample_6x4, 6));
-        IF_ARCH_AARCH64(CALL(asimd::lanczos_resample_6x4, 6));
-        PTEST_SEPARATOR;
-
-        CALL(generic::lanczos_resample_8x2, 8);
-        IF_ARCH_X86(CALL(sse::lanczos_resample_8x2, 8));
-        IF_ARCH_X86(CALL(avx::lanczos_resample_8x2, 8));
-        IF_ARCH_ARM(CALL(neon_d32::lanczos_resample_8x2, 8));
-        IF_ARCH_AARCH64(CALL(asimd::lanczos_resample_8x2, 8));
-        PTEST_SEPARATOR;
-
-        CALL(generic::lanczos_resample_8x3, 8);
-        IF_ARCH_X86(CALL(sse::lanczos_resample_8x3, 8));
-        IF_ARCH_X86(CALL(avx::lanczos_resample_8x3, 8));
-        IF_ARCH_ARM(CALL(neon_d32::lanczos_resample_8x3, 8));
-        IF_ARCH_AARCH64(CALL(asimd::lanczos_resample_8x3, 8));
-        PTEST_SEPARATOR;
-
-        CALL(generic::lanczos_resample_8x4, 8);
-        IF_ARCH_X86(CALL(sse::lanczos_resample_8x4, 8));
-        IF_ARCH_X86(CALL(avx::lanczos_resample_8x4, 8));
-        IF_ARCH_ARM(CALL(neon_d32::lanczos_resample_8x4, 8));
-        IF_ARCH_AARCH64(CALL(asimd::lanczos_resample_8x4, 8));
-        PTEST_SEPARATOR;
+//        CALL(generic::lanczos_resample_6x2, 6);
+//        IF_ARCH_X86(CALL(sse::lanczos_resample_6x2, 6));
+//        IF_ARCH_X86(CALL(avx::lanczos_resample_6x2, 6));
+//        IF_ARCH_ARM(CALL(neon_d32::lanczos_resample_6x2, 6));
+//        IF_ARCH_AARCH64(CALL(asimd::lanczos_resample_6x2, 6));
+//        PTEST_SEPARATOR;
+//
+//        CALL(generic::lanczos_resample_6x3, 6);
+//        IF_ARCH_X86(CALL(sse::lanczos_resample_6x3, 6));
+//        IF_ARCH_X86(CALL(avx::lanczos_resample_6x3, 6));
+//        IF_ARCH_ARM(CALL(neon_d32::lanczos_resample_6x3, 6));
+//        IF_ARCH_AARCH64(CALL(asimd::lanczos_resample_6x3, 6));
+//        PTEST_SEPARATOR;
+//
+//        CALL(generic::lanczos_resample_6x4, 6);
+//        IF_ARCH_X86(CALL(sse::lanczos_resample_6x4, 6));
+//        IF_ARCH_X86(CALL(avx::lanczos_resample_6x4, 6));
+//        IF_ARCH_ARM(CALL(neon_d32::lanczos_resample_6x4, 6));
+//        IF_ARCH_AARCH64(CALL(asimd::lanczos_resample_6x4, 6));
+//        PTEST_SEPARATOR;
+//
+//        CALL(generic::lanczos_resample_6x16bit, 4);
+//        PTEST_SEPARATOR;
+//
+//        CALL(generic::lanczos_resample_6x24bit, 4);
+//        PTEST_SEPARATOR;
+//
+//        CALL(generic::lanczos_resample_8x2, 8);
+//        IF_ARCH_X86(CALL(sse::lanczos_resample_8x2, 8));
+//        IF_ARCH_X86(CALL(avx::lanczos_resample_8x2, 8));
+//        IF_ARCH_ARM(CALL(neon_d32::lanczos_resample_8x2, 8));
+//        IF_ARCH_AARCH64(CALL(asimd::lanczos_resample_8x2, 8));
+//        PTEST_SEPARATOR;
+//
+//        CALL(generic::lanczos_resample_8x3, 8);
+//        IF_ARCH_X86(CALL(sse::lanczos_resample_8x3, 8));
+//        IF_ARCH_X86(CALL(avx::lanczos_resample_8x3, 8));
+//        IF_ARCH_ARM(CALL(neon_d32::lanczos_resample_8x3, 8));
+//        IF_ARCH_AARCH64(CALL(asimd::lanczos_resample_8x3, 8));
+//        PTEST_SEPARATOR;
+//
+//        CALL(generic::lanczos_resample_8x4, 8);
+//        IF_ARCH_X86(CALL(sse::lanczos_resample_8x4, 8));
+//        IF_ARCH_X86(CALL(avx::lanczos_resample_8x4, 8));
+//        IF_ARCH_ARM(CALL(neon_d32::lanczos_resample_8x4, 8));
+//        IF_ARCH_AARCH64(CALL(asimd::lanczos_resample_8x4, 8));
+//        PTEST_SEPARATOR;
+//
+//        CALL(generic::lanczos_resample_8x16bit, 4);
+//        PTEST_SEPARATOR;
+//
+//        CALL(generic::lanczos_resample_8x24bit, 4);
+//        PTEST_SEPARATOR;
 
         delete [] out;
         delete [] in;
