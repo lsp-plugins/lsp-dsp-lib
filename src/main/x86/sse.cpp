@@ -446,6 +446,7 @@
                 EXPORT1(lanczos_resample_4x3);
                 EXPORT1(lanczos_resample_4x4);
                 EXPORT2(lanczos_resample_4x12bit, lanczos_resample_4x4);
+                EXPORT1(lanczos_resample_4x16bit);
 
                 EXPORT1(lanczos_resample_6x2);
                 EXPORT1(lanczos_resample_6x3);
