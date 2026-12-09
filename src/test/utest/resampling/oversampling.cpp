@@ -1,6 +1,6 @@
 /*
- * Copyright (C) 2020 Linux Studio Plugins Project <https://lsp-plug.in/>
- *           (C) 2020 Vladimir Sadovnikov <sadko4u@gmail.com>
+ * Copyright (C) 2026 Linux Studio Plugins Project <https://lsp-plug.in/>
+ *           (C) 2026 Vladimir Sadovnikov <sadko4u@gmail.com>
  *
  * This file is part of lsp-dsp-lib
  * Created on: 31 мар. 2020 г.
@@ -38,6 +38,7 @@ namespace lsp
         void lanczos_resample_4x2(float *dst, const float *src, size_t count);
         void lanczos_resample_4x3(float *dst, const float *src, size_t count);
         void lanczos_resample_4x4(float *dst, const float *src, size_t count);
+        void lanczos_resample_4x16bit(float *dst, const float *src, size_t count);
         void lanczos_resample_6x2(float *dst, const float *src, size_t count);
         void lanczos_resample_6x3(float *dst, const float *src, size_t count);
         void lanczos_resample_6x4(float *dst, const float *src, size_t count);
@@ -58,6 +59,7 @@ namespace lsp
             void lanczos_resample_4x2(float *dst, const float *src, size_t count);
             void lanczos_resample_4x3(float *dst, const float *src, size_t count);
             void lanczos_resample_4x4(float *dst, const float *src, size_t count);
+            void lanczos_resample_4x16bit(float *dst, const float *src, size_t count);
             void lanczos_resample_6x2(float *dst, const float *src, size_t count);
             void lanczos_resample_6x3(float *dst, const float *src, size_t count);
             void lanczos_resample_6x4(float *dst, const float *src, size_t count);
@@ -190,6 +192,7 @@ UTEST_BEGIN("dsp.resampling", oversampling)
         IF_ARCH_X86(CALL(generic::lanczos_resample_4x2, sse::lanczos_resample_4x2, 16, 4));
         IF_ARCH_X86(CALL(generic::lanczos_resample_4x3, sse::lanczos_resample_4x3, 16, 4));
         IF_ARCH_X86(CALL(generic::lanczos_resample_4x4, sse::lanczos_resample_4x4, 16, 4));
+        IF_ARCH_X86(CALL(generic::lanczos_resample_4x16bit, sse::lanczos_resample_4x16bit, 16, 4));
         IF_ARCH_X86(CALL(generic::lanczos_resample_6x2, sse::lanczos_resample_6x2, 16, 6));
         IF_ARCH_X86(CALL(generic::lanczos_resample_6x3, sse::lanczos_resample_6x3, 16, 6));
         IF_ARCH_X86(CALL(generic::lanczos_resample_6x4, sse::lanczos_resample_6x4, 16, 6));
