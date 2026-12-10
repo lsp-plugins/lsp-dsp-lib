@@ -1269,7 +1269,7 @@ namespace lsp
         }
 
         IF_ARCH_X86(
-            static const float lanczos_4x16bit[] =
+            static const float lanczos_4x16bit[] __lsp_aligned16 =
             {
                 // +0x00
                 -0.0000000000000000f,

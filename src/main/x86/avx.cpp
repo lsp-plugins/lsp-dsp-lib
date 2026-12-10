@@ -383,6 +383,7 @@
                 CEXPORT1(favx, lanczos_resample_4x3);
                 CEXPORT1(favx, lanczos_resample_4x4);
                 CEXPORT2(favx, lanczos_resample_4x12bit, lanczos_resample_4x4);
+                CEXPORT1(favx, lanczos_resample_4x16bit);
 
                 CEXPORT1(favx, lanczos_resample_6x2);
                 CEXPORT1(favx, lanczos_resample_6x3);
