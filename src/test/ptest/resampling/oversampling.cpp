@@ -89,6 +89,7 @@ namespace lsp
             void lanczos_resample_4x3(float *dst, const float *src, size_t count);
             void lanczos_resample_4x4(float *dst, const float *src, size_t count);
             void lanczos_resample_4x16bit(float *dst, const float *src, size_t count);
+            void lanczos_resample_4x16bit_fma3(float *dst, const float *src, size_t count);
             void lanczos_resample_6x2(float *dst, const float *src, size_t count);
             void lanczos_resample_6x3(float *dst, const float *src, size_t count);
             void lanczos_resample_6x4(float *dst, const float *src, size_t count);
@@ -251,6 +252,7 @@ PTEST_BEGIN("dsp.resampling", oversampling, 5, 1000)
         CALL(generic::lanczos_resample_4x16bit, 4);
         CALL(sse::lanczos_resample_4x16bit, 4);
         CALL(avx::lanczos_resample_4x16bit, 4);
+        CALL(avx::lanczos_resample_4x16bit_fma3, 4);
         PTEST_SEPARATOR;
 
         CALL(generic::lanczos_resample_4x24bit, 4);
