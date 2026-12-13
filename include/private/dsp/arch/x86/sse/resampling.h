@@ -387,6 +387,391 @@ namespace lsp
         }
 
         IF_ARCH_X86(
+            static const float lanczos_2x16bit[] __lsp_aligned16 =
+            {
+                // 0-padded
+                // +0x000
+                -0.0000000000000000f,
+                -0.0017562465551615f,
+                +0.0000000000000000f,
+                +0.0063666235011747f,
+                // +0x010
+                -0.0000000000000000f,
+                -0.0127368704055724f,
+                +0.0000000000000000f,
+                +0.0213675350683576f,
+                // +0x020
+                -0.0000000000000000f,
+                -0.0330822319797804f,
+                +0.0000000000000000f,
+                +0.0494191366611535f,
+                // +0x030
+                -0.0000000000000000f,
+                -0.0736961923786210f,
+                +0.0000000000000000f,
+                +0.1146318336501513f,
+                // +0x040
+                -0.0000000000000000f,
+                -0.2044393546488325f,
+                +0.0000000000000000f,
+                +0.6340050064132841f,
+                // +0x050
+                +1.0000000000000000f,
+                +0.6340050064132841f,
+                +0.0000000000000000f,
+                -0.2044393546488325f,
+                // +0x060
+                -0.0000000000000000f,
+                +0.1146318336501513f,
+                +0.0000000000000000f,
+                -0.0736961923786210f,
+                // +0x070
+                -0.0000000000000000f,
+                +0.0494191366611535f,
+                +0.0000000000000000f,
+                -0.0330822319797804f,
+                // +0x080
+                -0.0000000000000000f,
+                +0.0213675350683576f,
+                +0.0000000000000000f,
+                -0.0127368704055724f,
+                // +0x090
+                -0.0000000000000000f,
+                +0.0063666235011747f,
+                +0.0000000000000000f,
+                -0.0017562465551615f,
+                // +0x0a0
+                +0.0000000000000000f,
+                +0.0000000000000000f,
+                +0.0000000000000000f,
+                +0.0000000000000000f,
+                // +0x0b0
+                +0.0000000000000000f,
+                +0.0000000000000000f,
+                +0.0000000000000000f,
+                +0.0000000000000000f,
+
+                // 2-padded
+                // +0x0c0
+                +0.0000000000000000f,
+                +0.0000000000000000f,
+                -0.0000000000000000f,
+                -0.0017562465551615f,
+                // +0x0d0
+                +0.0000000000000000f,
+                +0.0063666235011747f,
+                -0.0000000000000000f,
+                -0.0127368704055724f,
+                // +0x0e0
+                +0.0000000000000000f,
+                +0.0213675350683576f,
+                -0.0000000000000000f,
+                -0.0330822319797804f,
+                // +0x0f0
+                +0.0000000000000000f,
+                +0.0494191366611535f,
+                -0.0000000000000000f,
+                -0.0736961923786210f,
+                // +0x100
+                +0.0000000000000000f,
+                +0.1146318336501513f,
+                -0.0000000000000000f,
+                -0.2044393546488325f,
+                // +0x110
+                +0.0000000000000000f,
+                +0.6340050064132841f,
+                +1.0000000000000000f,
+                +0.6340050064132841f,
+                // +0x120
+                +0.0000000000000000f,
+                -0.2044393546488325f,
+                -0.0000000000000000f,
+                +0.1146318336501513f,
+                // +0x130
+                +0.0000000000000000f,
+                -0.0736961923786210f,
+                -0.0000000000000000f,
+                +0.0494191366611535f,
+                // +0x140
+                +0.0000000000000000f,
+                -0.0330822319797804f,
+                -0.0000000000000000f,
+                +0.0213675350683576f,
+                // +0x150
+                +0.0000000000000000f,
+                -0.0127368704055724f,
+                -0.0000000000000000f,
+                +0.0063666235011747f,
+                // +0x160
+                +0.0000000000000000f,
+                -0.0017562465551615f,
+                +0.0000000000000000f,
+                +0.0000000000000000f,
+            };
+        );
+
+        void lanczos_resample_2x16bit(float *dst, const float *src, size_t count)
+        {
+            #define PAD0    "0x00"
+            #define PAD2    "0xc0"
+            #define TAIL    "0x80"
+
+            #define MIDDLE_PART_X4(off) \
+                __ASM_EMIT("movups      0x00+" off "(%[dst]), %%xmm0")          /* xmm0 = [  d8  d9 ] */ \
+                __ASM_EMIT("movups      0x10+" off "(%[dst]), %%xmm1")          /* xmm1 = [ d10 d11 ] */ \
+                __ASM_EMIT("movups      0x20+" off "(%[dst]), %%xmm2")          /* xmm2 = [ d12 d13 ] */ \
+                __ASM_EMIT("movups      0x30+" off "(%[dst]), %%xmm3")          /* xmm3 = [ d14 d15 ] */ \
+                /* row 0 */ \
+                __ASM_EMIT("movaps      0x00 + %[s], %%xmm4")                   /* xmm4 = [ s0 s0 ] */ \
+                __ASM_EMIT("movaps      %%xmm4, %%xmm5")                        /* xmm5 = [ s0 s0 ] */ \
+                __ASM_EMIT("movaps      %%xmm4, %%xmm6")                        /* xmm6 = [ s0 s0 ] */ \
+                __ASM_EMIT("movaps      %%xmm6, %%xmm7")                        /* xmm7 = [ s0 s0 ] */ \
+                __ASM_EMIT("mulps       0x00+" off "+" PAD0 "(%[k]), %%xmm4")   /* xmm4 = [ k16*s0 k17*s0 ] */ \
+                __ASM_EMIT("mulps       0x10+" off "+" PAD0 "(%[k]), %%xmm5")   /* xmm5 = [ k20*s0 k21*s0 ] */ \
+                __ASM_EMIT("mulps       0x20+" off "+" PAD0 "(%[k]), %%xmm6")   /* xmm6 = [ k24*s0 k25*s0 ] */ \
+                __ASM_EMIT("mulps       0x30+" off "+" PAD0 "(%[k]), %%xmm7")   /* xmm7 = [ k28*s0 k29*s0 ] */ \
+                __ASM_EMIT("addps       %%xmm4, %%xmm0")                        /* xmm0 = [ d8+k16*s0 d9+k17*s0 ] */ \
+                __ASM_EMIT("addps       %%xmm5, %%xmm1")                        /* xmm1 = [ d10+k20*s0 d11+k21*s0 ] */ \
+                __ASM_EMIT("addps       %%xmm6, %%xmm2")                        /* xmm2 = [ d12+k24*s0 d13+k25*s0 ] */ \
+                __ASM_EMIT("addps       %%xmm7, %%xmm3")                        /* xmm3 = [ d14+k28*s0 d15+k29*s0 ] */ \
+                /* row 2 */ \
+                __ASM_EMIT("movaps      0x20 + %[s], %%xmm4")                   /* xmm4 = [ s2 s2 ] */ \
+                __ASM_EMIT("movaps      %%xmm4, %%xmm5")                        /* xmm5 = [ s2 s2 ] */ \
+                __ASM_EMIT("movaps      %%xmm4, %%xmm6")                        /* xmm6 = [ s2 s2 ] */ \
+                __ASM_EMIT("movaps      %%xmm6, %%xmm7")                        /* xmm7 = [ s2 s2 ] */ \
+                __ASM_EMIT("mulps      -0x10+" off "+" PAD0 "(%[k]), %%xmm4")   /* xmm4 = [ k12*s2 k13*s2 ] */ \
+                __ASM_EMIT("mulps       0x00+" off "+" PAD0 "(%[k]), %%xmm5")   /* xmm5 = [ k16*s2 k17*s2 ] */ \
+                __ASM_EMIT("mulps       0x10+" off "+" PAD0 "(%[k]), %%xmm6")   /* xmm6 = [ k20*s2 k21*s2 ] */ \
+                __ASM_EMIT("mulps       0x20+" off "+" PAD0 "(%[k]), %%xmm7")   /* xmm7 = [ k24*s2 k25*s2 ] */ \
+                __ASM_EMIT("addps       %%xmm4, %%xmm0")                        /* xmm0 = [ d8+k16*s0+k12*s2 d9+k17*s0+k13*s2 ] */ \
+                __ASM_EMIT("addps       %%xmm5, %%xmm1")                        /* xmm1 = [ d10+k20*s0+k16*s2 d11+k21*s0+k17*s2 ] */ \
+                __ASM_EMIT("addps       %%xmm6, %%xmm2")                        /* xmm2 = [ d12+k24*s0+k20*s2 d13+k25*s0+k21*s2 ] */ \
+                __ASM_EMIT("addps       %%xmm7, %%xmm3")                        /* xmm3 = [ d14+k28*s0+k24*s2 d15+k29*s0+k25*s2 ] */ \
+                /* row 1 */ \
+                __ASM_EMIT("movaps      0x10 + %[s], %%xmm4")                   /* xmm4 = [ s1 s1 ] */ \
+                __ASM_EMIT("movaps      %%xmm4, %%xmm5")                        /* xmm5 = [ s1 s1 ] */ \
+                __ASM_EMIT("movaps      %%xmm4, %%xmm6")                        /* xmm6 = [ s1 s1 ] */ \
+                __ASM_EMIT("movaps      %%xmm6, %%xmm7")                        /* xmm7 = [ s1 s1 ] */ \
+                __ASM_EMIT("mulps       0x00+" off "+" PAD2 "(%[k]), %%xmm4")   /* xmm4 = [ k14*s1 k15*s1 ] */ \
+                __ASM_EMIT("mulps       0x10+" off "+" PAD2 "(%[k]), %%xmm5")   /* xmm5 = [ k18*s1 k19*s1 ] */ \
+                __ASM_EMIT("mulps       0x20+" off "+" PAD2 "(%[k]), %%xmm6")   /* xmm6 = [ k22*s1 k23*s1 ] */ \
+                __ASM_EMIT("mulps       0x30+" off "+" PAD2 "(%[k]), %%xmm7")   /* xmm7 = [ k26*s1 k27*s1 ] */ \
+                __ASM_EMIT("addps       %%xmm4, %%xmm0")                        /* xmm0 = [ d8+k16*s0+k14*s1+k12*s2 d9+k17*s0+k15*s1+k13*s2 ] */ \
+                __ASM_EMIT("addps       %%xmm5, %%xmm1")                        /* xmm1 = [ d10+k20*s0+k18*s1+k16*s2 d11+k21*s0+k19*s1+k17*s2 ] */ \
+                __ASM_EMIT("addps       %%xmm6, %%xmm2")                        /* xmm2 = [ d12+k24*s0+k22*s1+k20*s2 d13+k25*s0+k23*s1+k21*s2 ] */ \
+                __ASM_EMIT("addps       %%xmm7, %%xmm3")                        /* xmm3 = [ d14+k28*s0+k26*s1+k24*s2 d15+k29*s0+k27*s1+k25*s2 ] */ \
+                /* row 3 */ \
+                __ASM_EMIT("movaps      0x30 + %[s], %%xmm4")                   /* xmm4 = [ s3 s3 ] */ \
+                __ASM_EMIT("movaps      %%xmm4, %%xmm5")                        /* xmm5 = [ s3 s3 ] */ \
+                __ASM_EMIT("movaps      %%xmm4, %%xmm6")                        /* xmm6 = [ s3 s3 ] */ \
+                __ASM_EMIT("movaps      %%xmm6, %%xmm7")                        /* xmm7 = [ s3 s3 ] */ \
+                __ASM_EMIT("mulps      -0x10+" off "+" PAD2 "(%[k]), %%xmm4")   /* xmm4 = [ k10*s3 k11*s3 ] */ \
+                __ASM_EMIT("mulps       0x00+" off "+" PAD2 "(%[k]), %%xmm5")   /* xmm5 = [ k14*s3 k15*s3 ] */ \
+                __ASM_EMIT("mulps       0x10+" off "+" PAD2 "(%[k]), %%xmm6")   /* xmm6 = [ k18*s3 k19*s3 ] */ \
+                __ASM_EMIT("mulps       0x20+" off "+" PAD2 "(%[k]), %%xmm7")   /* xmm7 = [ k22*s3 k23*s3 ] */ \
+                __ASM_EMIT("addps       %%xmm4, %%xmm0")                        /* xmm0 = [ d8+k16*s0+k14*s1+k12*s2+k10*s3 d9+k17*s0+k15*s1+k13*s2+k11*s3 ] */ \
+                __ASM_EMIT("addps       %%xmm5, %%xmm1")                        /* xmm1 = [ d10+k20*s0+k18*s1+k16*s2+k14*s3 d11+k21*s0+k19*s1+k17*s2+k15*s3 ] */ \
+                __ASM_EMIT("addps       %%xmm6, %%xmm2")                        /* xmm2 = [ d12+k24*s0+k22*s1+k20*s2+k18*s3 d13+k25*s0+k23*s1+k21*s2+k19*s3 ] */ \
+                __ASM_EMIT("addps       %%xmm7, %%xmm3")                        /* xmm3 = [ d14+k28*s0+k26*s1+k24*s2+k22*s3 d15+k29*s0+k27*s1+k25*s2+k23*s3 ] */ \
+                /* store */ \
+                __ASM_EMIT("movups      %%xmm0, 0x00+" off "(%[dst])") \
+                __ASM_EMIT("movups      %%xmm1, 0x10+" off "(%[dst])") \
+                __ASM_EMIT("movups      %%xmm2, 0x20+" off "(%[dst])") \
+                __ASM_EMIT("movups      %%xmm3, 0x30+" off "(%[dst])")
+
+            #define MIDDLE_PART_X1(off) \
+                __ASM_EMIT("movups      0x00+" off "(%[dst]), %%xmm0") \
+                __ASM_EMIT("movups      0x10+" off "(%[dst]), %%xmm1") \
+                __ASM_EMIT("movups      0x20+" off "(%[dst]), %%xmm2") \
+                __ASM_EMIT("movups      0x30+" off "(%[dst]), %%xmm3") \
+                __ASM_EMIT("movaps      %%xmm7, %%xmm4") \
+                __ASM_EMIT("movaps      %%xmm7, %%xmm5") \
+                __ASM_EMIT("mulps       0x00+" off "+" PAD0 "(%[k]), %%xmm4") \
+                __ASM_EMIT("mulps       0x10+" off "+" PAD0 "(%[k]), %%xmm5") \
+                __ASM_EMIT("addps       %%xmm4, %%xmm0") \
+                __ASM_EMIT("addps       %%xmm5, %%xmm1") \
+                __ASM_EMIT("movaps      %%xmm7, %%xmm4") \
+                __ASM_EMIT("movaps      %%xmm7, %%xmm5") \
+                __ASM_EMIT("mulps       0x20+" off "+" PAD0 "(%[k]), %%xmm4") \
+                __ASM_EMIT("mulps       0x30+" off "+" PAD0 "(%[k]), %%xmm5") \
+                __ASM_EMIT("addps       %%xmm4, %%xmm2") \
+                __ASM_EMIT("addps       %%xmm5, %%xmm3") \
+                __ASM_EMIT("movups      %%xmm0, 0x00+" off "(%[dst])") \
+                __ASM_EMIT("movups      %%xmm1, 0x10+" off "(%[dst])") \
+                __ASM_EMIT("movups      %%xmm2, 0x20+" off "(%[dst])") \
+                __ASM_EMIT("movups      %%xmm3, 0x30+" off "(%[dst])")
+
+            IF_ARCH_X86(
+                float   s[20] __lsp_aligned16;
+            );
+
+            ARCH_X86_ASM
+            (
+                __ASM_EMIT("sub         $4, %[count]")
+                __ASM_EMIT("jb          2f")
+
+                // x4 blocks
+                /*
+                  k0 k1 k2 k3 k4 k5 k6 k7 | k8  k9 k10 k11 k12 k13 k14 k15 | k16 k17 k18 k19                 * s0
+                     k0 k1 k2 k3 k4 k5 k6 | k7  k8  k9 k10 k11 k12 k13 k14 | k15 k16 k17 k18 k19             * s1
+                        k0 k1 k2 k3 k4 k5 | k6  k7  k8  k9 k10 k11 k12 k13 | k14 k15 k16 k17 k18 k19         * s2
+                           k0 k1 k2 k3 k4 | k5  k6  k7  k8  k9 k10 k11 k12 | k13 k14 k15 k16 k17 k18 k19     * s3
+
+                  0x00                      0x40                             0x80                       0xc0
+                 */
+                __ASM_EMIT(".p2align 4")
+                __ASM_EMIT("1:")
+                // Part 1
+                __ASM_EMIT("movss       0x00(%[src]), %%xmm0")          // xmm0 = s0
+                __ASM_EMIT("movss       0x08(%[src]), %%xmm4")          // xmm4 = s2
+                __ASM_EMIT("shufps      $0x00, %%xmm0, %%xmm0")         // xmm0 = [ s0 s0 ]
+                __ASM_EMIT("shufps      $0x00, %%xmm4, %%xmm4")         // xmm4 = [ s2 s2 ]
+                __ASM_EMIT("movaps      %%xmm0, %%xmm1")                // xmm1 = [ s0 s0 ]
+                __ASM_EMIT("movaps      %%xmm4, %%xmm5")                // xmm5 = [ s2 s2 ]
+                __ASM_EMIT("movaps      %%xmm0, %%xmm2")                // xmm2 = [ s0 s0 ]
+                __ASM_EMIT("movaps      %%xmm1, %%xmm3")                // xmm3 = [ s0 s0 ]
+                __ASM_EMIT("movaps      %%xmm4, %%xmm6")                // xmm6 = [ s2 s2 ]
+                __ASM_EMIT("movaps      %%xmm0, 0x00 + %[s]")
+                __ASM_EMIT("movaps      %%xmm4, 0x20 + %[s]")
+                __ASM_EMIT("mulps       0x00+" PAD0 "(%[k]), %%xmm0")   // xmm0 = [ k0*s0 k1*s0 ]
+                __ASM_EMIT("mulps       0x10+" PAD0 "(%[k]), %%xmm1")   // xmm1 = [ k4*s0 k5*s0 ]
+                __ASM_EMIT("mulps       0x20+" PAD0 "(%[k]), %%xmm2")   // xmm2 = [ k8*s0 k9*s0 ]
+                __ASM_EMIT("mulps       0x30+" PAD0 "(%[k]), %%xmm3")   // xmm3 = [ k12*s0 k13*s0 ]
+                __ASM_EMIT("mulps       0x00+" PAD0 "(%[k]), %%xmm4")   // xmm4 = [ k0*s2 k1*s2 ]
+                __ASM_EMIT("mulps       0x10+" PAD0 "(%[k]), %%xmm5")   // xmm5 = [ k4*s2 k5*s2 ]
+                __ASM_EMIT("mulps       0x20+" PAD0 "(%[k]), %%xmm6")   // xmm6 = [ k8*s2 k9*s2 ]
+                __ASM_EMIT("addps       %%xmm4, %%xmm1")                // xmm1 = [ k4*s0+k0*s2 k5*s0+k1*s2 ]
+                __ASM_EMIT("addps       %%xmm5, %%xmm2")                // xmm2 = [ k8*s0+k4*s2 k9*s0+k5*s2 ]
+                __ASM_EMIT("addps       %%xmm6, %%xmm3")                // xmm3 = [ k12*s0+k8*s2 k13*s0+k9*s2 ]
+                __ASM_EMIT("movss       0x04(%[src]), %%xmm4")          // xmm4 = s1
+                __ASM_EMIT("shufps      $0x00, %%xmm4, %%xmm4")         // xmm4 = [ s1 s1 ]
+                __ASM_EMIT("movaps      %%xmm4, %%xmm5")                // xmm5 = [ s1 s1 ]
+                __ASM_EMIT("movaps      %%xmm4, %%xmm6")                // xmm6 = [ s1 s1 ]
+                __ASM_EMIT("movaps      %%xmm5, %%xmm7")                // xmm7 = [ s1 s1 ]
+                __ASM_EMIT("movaps      %%xmm4, 0x10 + %[s]")
+                __ASM_EMIT("mulps       0x00+" PAD2 "(%[k]), %%xmm4")   // xmm4 = [  0*s1 k0*s1 ]
+                __ASM_EMIT("mulps       0x10+" PAD2 "(%[k]), %%xmm5")   // xmm5 = [ k2*s1 k3*s1 ]
+                __ASM_EMIT("mulps       0x20+" PAD2 "(%[k]), %%xmm6")   // xmm6 = [ k6*s1 k7*s1 ]
+                __ASM_EMIT("mulps       0x30+" PAD2 "(%[k]), %%xmm7")   // xmm7 = [ k10*s1 k11*s1 ]
+                __ASM_EMIT("addps       %%xmm4, %%xmm0")                // xmm0 = [ k2*s0+k0*s1 k3*s0+k1*s1 ]
+                __ASM_EMIT("addps       %%xmm5, %%xmm1")                // xmm1 = [ k4*s0+k2*s1+k0*s2 k5*s0+k3*s1+k1*s2 ]
+                __ASM_EMIT("addps       %%xmm6, %%xmm2")                // xmm2 = [ k8*s0+k6*s1+k4*s2 k9*s0+k7*s1+k5*s2 ]
+                __ASM_EMIT("addps       %%xmm7, %%xmm3")                // xmm3 = [ k12*s0+k10*s1+k8*s2 k13*s0+k11*s1+k9*s2 ]
+                __ASM_EMIT("movss       0x0c(%[src]), %%xmm4")          // xmm4 = s3
+                __ASM_EMIT("shufps      $0x00, %%xmm4, %%xmm4")         // xmm4 = [ s3 s3 ]
+                __ASM_EMIT("movaps      %%xmm4, %%xmm5")                // xmm5 = [ s3 s3 ]
+                __ASM_EMIT("movaps      %%xmm4, %%xmm6")                // xmm6 = [ s3 s3 ]
+                __ASM_EMIT("movaps      %%xmm4, 0x30 + %[s]")
+                __ASM_EMIT("mulps       0x00+" PAD2 "(%[k]), %%xmm4")   // xmm4 = [  0*s3 k0*s3 ]
+                __ASM_EMIT("mulps       0x10+" PAD2 "(%[k]), %%xmm5")   // xmm5 = [ k2*s3 k3*s3 ]
+                __ASM_EMIT("mulps       0x20+" PAD2 "(%[k]), %%xmm6")   // xmm6 = [ k6*s3 k7*s3 ]
+                __ASM_EMIT("addps       %%xmm4, %%xmm1")                // xmm1 = [ k6*s0+k4*s1+k2*s2+k0*s3 k7*s0+k5*s1+k3*s2+k1*s3 ]
+                __ASM_EMIT("addps       %%xmm5, %%xmm2")                // xmm2 = [ k8*s0+k6*s1+k4*s2+k2*s3 k9*s0+k7*s1+k5*s2+k3*s3 ]
+                __ASM_EMIT("addps       %%xmm6, %%xmm3")                // xmm3 = [ k12*s0+k10*s1+k8*s2+k6*s3 k13*s0+k11*s1+k9*s2+k7*s3 ]
+                __ASM_EMIT("movups      0x00(%[dst]), %%xmm4")          // xmm4 = [ d0 d1 ]
+                __ASM_EMIT("movups      0x10(%[dst]), %%xmm5")          // xmm5 = [ d2 d3 ]
+                __ASM_EMIT("movups      0x20(%[dst]), %%xmm6")          // xmm6 = [ d4 d5 ]
+                __ASM_EMIT("movups      0x30(%[dst]), %%xmm7")          // xmm7 = [ d6 d7 ]
+                __ASM_EMIT("addps       %%xmm0, %%xmm4")
+                __ASM_EMIT("addps       %%xmm1, %%xmm5")
+                __ASM_EMIT("addps       %%xmm2, %%xmm6")
+                __ASM_EMIT("addps       %%xmm3, %%xmm7")
+                __ASM_EMIT("movups      %%xmm4, 0x00(%[dst])")
+                __ASM_EMIT("movups      %%xmm5, 0x10(%[dst])")
+                __ASM_EMIT("movups      %%xmm6, 0x20(%[dst])")
+                __ASM_EMIT("movups      %%xmm7, 0x30(%[dst])")
+                // Part 2
+                MIDDLE_PART_X4("0x40")
+                // Part 3
+                __ASM_EMIT("movaps      0x30 + %[s], %%xmm0")           // xmm0 = s3
+                __ASM_EMIT("movaps      0x10 + %[s], %%xmm4")           // xmm4 = s1
+                __ASM_EMIT("movaps      %%xmm0, %%xmm1")                // xmm1 = [ s3 s3 ]
+                __ASM_EMIT("movaps      %%xmm4, %%xmm5")                // xmm5 = [ s1 s1 ]
+                __ASM_EMIT("movaps      %%xmm0, %%xmm2")                // xmm2 = [ s3 s3 ]
+                __ASM_EMIT("movaps      %%xmm1, %%xmm3")                // xmm3 = [ s3 s3 ]
+                __ASM_EMIT("movaps      %%xmm4, %%xmm6")                // xmm6 = [ s1 s1 ]
+                __ASM_EMIT("mulps      -0x10+" TAIL "+" PAD2 "(%[k]), %%xmm0")   // xmm0 = [ k26*s3 k27*s3 ]
+                __ASM_EMIT("mulps       0x00+" TAIL "+" PAD2 "(%[k]), %%xmm1")   // xmm1 = [ k30*s3 k31*s3 ]
+                __ASM_EMIT("mulps       0x10+" TAIL "+" PAD2 "(%[k]), %%xmm2")   // xmm2 = [ k34*s3 k35*s3 ]
+                __ASM_EMIT("mulps       0x20+" TAIL "+" PAD2 "(%[k]), %%xmm3")   // xmm3 = [ k38*s3 k39*s3 ]
+                __ASM_EMIT("mulps       0x00+" TAIL "+" PAD2 "(%[k]), %%xmm4")   // xmm4 = [ k30*s1 k31*s1 ]
+                __ASM_EMIT("mulps       0x10+" TAIL "+" PAD2 "(%[k]), %%xmm5")   // xmm5 = [ k34*s1 k35*s1 ]
+                __ASM_EMIT("mulps       0x20+" TAIL "+" PAD2 "(%[k]), %%xmm6")   // xmm6 = [ k38*s1 k39*s1 ]
+                __ASM_EMIT("addps       %%xmm4, %%xmm0")                // xmm0 = [ k30*s1+k26*s3 k31*s1+k27*s3 ]
+                __ASM_EMIT("addps       %%xmm5, %%xmm1")                // xmm1 = [ k34*s1+k30*s3 k35*s1+k31*s3 ]
+                __ASM_EMIT("addps       %%xmm6, %%xmm2")                // xmm2 = [ k38*s1+k34*s3 k39*s1+k35*s3 ]
+                __ASM_EMIT("movaps      0x20 + %[s], %%xmm4")           // xmm4 = s2
+                __ASM_EMIT("movaps      %%xmm4, %%xmm5")                // xmm5 = [ s2 s2 ]
+                __ASM_EMIT("movaps      %%xmm4, %%xmm6")                // xmm6 = [ s2 s2 ]
+                __ASM_EMIT("mulps      -0x10+" TAIL "+" PAD0 "(%[k]), %%xmm4")   // xmm4 = [ k28*s2 k29*s2 ]
+                __ASM_EMIT("mulps       0x00+" TAIL "+" PAD0 "(%[k]), %%xmm5")   // xmm5 = [ k32*s2 k33*s2 ]
+                __ASM_EMIT("mulps       0x10+" TAIL "+" PAD0 "(%[k]), %%xmm6")   // xmm6 = [ k36*s2 k37*s2 ]
+                __ASM_EMIT("addps       %%xmm4, %%xmm0")                // xmm0 = [ k30*s1+k28*s2+k26*s3 k31*s1+k29*s2+k27*s3 ]
+                __ASM_EMIT("addps       %%xmm5, %%xmm1")                // xmm1 = [ k34*s1+k32*s2+k30*s3 k35*s1+k33*s2+k31*s3 ]
+                __ASM_EMIT("addps       %%xmm6, %%xmm2")                // xmm2 = [ k38*s1+k36*s2+k34*s3 k39*s1+k37*s2+k35*s3 ]
+                __ASM_EMIT("movaps      0x00 + %[s], %%xmm4")           // xmm4 = s0
+                __ASM_EMIT("movaps      %%xmm4, %%xmm5")                // xmm5 = [ s0 s0 ]
+                __ASM_EMIT("mulps       0x00+" TAIL "+" PAD0 "(%[k]), %%xmm4")   // xmm4 = [ k32*s0 k33*s0 ]
+                __ASM_EMIT("mulps       0x10+" TAIL "+" PAD0 "(%[k]), %%xmm5")   // xmm5 = [ k36*s0 k37*s0 ]
+                __ASM_EMIT("addps       %%xmm4, %%xmm0")                // xmm0 = [ k32*s0+k30*s1+k28*s2+k26*s3 k33*s0+k31*s1+k29*s2+k27*s3 ]
+                __ASM_EMIT("addps       %%xmm5, %%xmm1")                // xmm1 = [ k36*s0+k34*s1+k32*s2+k30*s3 k37*s0+k35*s1+k33*s2+k31*s3 ]
+                __ASM_EMIT("movups      0x80(%[dst]), %%xmm4")          // xmm4 = [ d0 d1 ]
+                __ASM_EMIT("movups      0x90(%[dst]), %%xmm5")          // xmm5 = [ d2 d3 ]
+                __ASM_EMIT("movups      0xa0(%[dst]), %%xmm6")          // xmm6 = [ d4 d5 ]
+                __ASM_EMIT("movups      0xb0(%[dst]), %%xmm7")          // xmm7 = [ d6 d7 ]
+                __ASM_EMIT("addps       %%xmm0, %%xmm4")
+                __ASM_EMIT("addps       %%xmm1, %%xmm5")
+                __ASM_EMIT("addps       %%xmm2, %%xmm6")
+                __ASM_EMIT("addps       %%xmm3, %%xmm7")
+                __ASM_EMIT("movups      %%xmm4, 0x80(%[dst])")
+                __ASM_EMIT("movups      %%xmm5, 0x90(%[dst])")
+                __ASM_EMIT("movups      %%xmm6, 0xa0(%[dst])")
+                __ASM_EMIT("movups      %%xmm7, 0xb0(%[dst])")
+
+                // Update pointers
+                __ASM_EMIT("add         $0x10, %[src]")
+                __ASM_EMIT("add         $0x20, %[dst]")
+                __ASM_EMIT("sub         $4, %[count]")
+                __ASM_EMIT("jae         1b")
+
+                // x1 blocks
+                __ASM_EMIT("2:")
+                __ASM_EMIT("add         $3, %[count]")
+                __ASM_EMIT("jl          4f")
+
+                // Load sample
+                __ASM_EMIT("3:")
+                __ASM_EMIT("movss       (%[src]), %%xmm7")              // xmm7 = s0
+                __ASM_EMIT("shufps      $0x00, %%xmm7, %%xmm7")         // xmm7 = [ s0 s0 ]
+                // Parts 1-3
+                MIDDLE_PART_X1("0x00")
+                MIDDLE_PART_X1("0x40")
+                MIDDLE_PART_X1("0x80")
+                __ASM_EMIT("add         $0x04, %[src]")
+                __ASM_EMIT("add         $0x08, %[dst]")
+                __ASM_EMIT("dec         %[count]")
+                __ASM_EMIT("jge         3b")
+
+                // end
+                __ASM_EMIT("4:")
+
+                : [dst] "+r" (dst), [src] "+r" (src), [count] "+r" (count)
+                : [k] "r" (lanczos_2x16bit),
+                  [s] "o" (s[4]),
+                  [S] "m" (s)
+                : "cc", "memory",
+                  "%xmm0", "%xmm1", "%xmm2", "%xmm3",
+                  "%xmm4", "%xmm5", "%xmm6", "%xmm7"
+            );
+
+            #undef MIDDLE_PART_X1
+            #undef MIDDLE_PART_X4
+            #undef PAD0
+            #undef PAD2
+            #undef TAIL
+        }
+
+        IF_ARCH_X86(
             static const float lanczos_2x24bit[] __lsp_aligned16 =
             {
                 // 0-padded
