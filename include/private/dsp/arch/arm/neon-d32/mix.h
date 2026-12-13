@@ -995,7 +995,7 @@ namespace lsp
                     __ASM_EMIT("bhi         701b")
                 __ASM_EMIT("add         %[off], %[off], #0x04")
                 __ASM_EMIT("subs        %[samples], %[samples], #1")
-                __ASM_EMIT("vst1.32     {d0[0]}, %[dst]!")
+                __ASM_EMIT("vst1.32     {d0[0]}, [%[dst]]!")
                 __ASM_EMIT("bge         700b")
 
                 /* End */
@@ -1137,7 +1137,7 @@ namespace lsp
                     __ASM_EMIT("bhi         701b")
                 __ASM_EMIT("add         %[off], %[off], #0x04")
                 __ASM_EMIT("subs        %[samples], %[samples], #1")
-                __ASM_EMIT("vst1.32     {d0[0]}, %[dst]!")
+                __ASM_EMIT("vst1.32     {d0[0]}, [%[dst]]!")
                 __ASM_EMIT("bge         700b")
 
                 /* End */

@@ -87,11 +87,11 @@
 
     #define CEXPORT2(cond, function, export) \
     { \
-        TEST_EXPORT(neon_d32::export); \
+        TEST_EXPORT(asimd::export); \
         if (cond) \
         { \
-            dsp::function                       = neon_d32::export; \
-            dsp::LSP_DSP_LIB_MANGLE(function)   = neon_d32::export; \
+            dsp::function                       = asimd::export; \
+            dsp::LSP_DSP_LIB_MANGLE(function)   = asimd::export; \
         } \
     }
     #define CEXPORT1(cond, function)            CEXPORT2(cond, function, function)
