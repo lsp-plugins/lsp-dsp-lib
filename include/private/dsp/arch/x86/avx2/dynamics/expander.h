@@ -899,7 +899,7 @@ namespace lsp
         {
             IF_ARCH_X86(
                 float stub0[16] __lsp_aligned32;
-                expander_knee_t knee __lsp_aligned32;
+                expander_knee_t knee[2] __lsp_aligned32;
                 float mem[16] __lsp_aligned32;
                 float stub[16] __lsp_aligned32;
                 size_t mask;
@@ -971,7 +971,8 @@ namespace lsp
                   [count] "+r" (count),
                   [mask] "=&r" (mask)
                 : [exp] "r" (c),
-                  [knee] "o" (knee),
+                  [knee] "o" (knee[1]),
+                  [KNEE] "m" (knee),
                   [mem] "o" (mem),
                   [stub0] "o" (stub0),
                   [stub] "o" (stub),
@@ -991,7 +992,7 @@ namespace lsp
         {
             IF_ARCH_X86(
                 float stub0[16] __lsp_aligned32;
-                expander_knee_t knee __lsp_aligned32;
+                expander_knee_t knee[2] __lsp_aligned32;
                 float mem[32] __lsp_aligned32;
                 float stub[16] __lsp_aligned32;
                 size_t mask;
@@ -1079,7 +1080,8 @@ namespace lsp
                   [count] "+r" (count),
                   [mask] "=&r" (mask)
                 : [exp] "r" (c),
-                  [knee] "o" (knee),
+                  [knee] "o" (knee[1]),
+                  [KNEE] "m" (knee),
                   [mem] "o" (mem),
                   [stub0] "o" (stub0),
                   [stub] "o" (stub),
@@ -1101,7 +1103,7 @@ namespace lsp
         {
             IF_ARCH_X86(
                 float stub0[16] __lsp_aligned32;
-                expander_knee_t knee __lsp_aligned32;
+                expander_knee_t knee[2] __lsp_aligned32;
                 float mem[16] __lsp_aligned32;
                 float stub[16] __lsp_aligned32;
                 size_t mask;
@@ -1179,7 +1181,8 @@ namespace lsp
                   [count] "+r" (count),
                   [mask] "=&r" (mask)
                 : [exp] "r" (c),
-                  [knee] "o" (knee),
+                  [knee] "o" (knee[1]),
+                  [KNEE] "m" (knee),
                   [mem] "o" (mem),
                   [stub0] "o" (stub0),
                   [stub] "o" (stub),
@@ -1199,7 +1202,7 @@ namespace lsp
         {
             IF_ARCH_X86(
                 float stub0[16] __lsp_aligned32;
-                expander_knee_t knee __lsp_aligned32;
+                expander_knee_t knee[2] __lsp_aligned32;
                 float mem[32] __lsp_aligned32;
                 float stub[16] __lsp_aligned32;
                 size_t mask;
@@ -1297,7 +1300,8 @@ namespace lsp
                   [count] "+r" (count),
                   [mask] "=&r" (mask)
                 : [exp] "r" (c),
-                  [knee] "o" (knee),
+                  [knee] "o" (knee[1]),
+                  [KNEE] "m" (knee),
                   [mem] "o" (mem),
                   [stub0] "o" (stub0),
                   [stub] "o" (stub),
@@ -1513,7 +1517,7 @@ namespace lsp
         {
             IF_ARCH_X86(
                 float stub0[16] __lsp_aligned32;
-                expander_knee_t knee __lsp_aligned32;
+                expander_knee_t knee[2] __lsp_aligned32;
                 float mem[16] __lsp_aligned32;
                 float stub[16] __lsp_aligned32;
                 size_t mask;
@@ -1585,7 +1589,8 @@ namespace lsp
                   [count] "+r" (count),
                   [mask] "=&r" (mask)
                 : [exp] "r" (c),
-                  [knee] "o" (knee),
+                  [knee] "o" (knee[1]),
+                  [KNEE] "m" (knee),
                   [mem] "o" (mem),
                   [stub0] "o" (stub0),
                   [stub] "o" (stub),
@@ -1605,7 +1610,7 @@ namespace lsp
         {
             IF_ARCH_X86(
                 float stub0[16] __lsp_aligned32;
-                expander_knee_t knee __lsp_aligned32;
+                expander_knee_t knee[2] __lsp_aligned32;
                 float mem[32] __lsp_aligned32;
                 float stub[16] __lsp_aligned32;
                 size_t mask;
@@ -1693,7 +1698,8 @@ namespace lsp
                   [count] "+r" (count),
                   [mask] "=&r" (mask)
                 : [exp] "r" (c),
-                  [knee] "o" (knee),
+                  [knee] "o" (knee[1]),
+                  [KNEE] "m" (knee),
                   [mem] "o" (mem),
                   [stub0] "o" (stub0),
                   [stub] "o" (stub),
@@ -1715,7 +1721,7 @@ namespace lsp
         {
             IF_ARCH_X86(
                 float stub0[16] __lsp_aligned32;
-                expander_knee_t knee __lsp_aligned32;
+                expander_knee_t knee[2] __lsp_aligned32;
                 float mem[16] __lsp_aligned32;
                 float stub[16] __lsp_aligned32;
                 size_t mask;
@@ -1793,7 +1799,8 @@ namespace lsp
                   [count] "+r" (count),
                   [mask] "=&r" (mask)
                 : [exp] "r" (c),
-                  [knee] "o" (knee),
+                  [knee] "o" (knee[1]),
+                  [KNEE] "m" (knee),
                   [mem] "o" (mem),
                   [stub0] "o" (stub0),
                   [stub] "o" (stub),
@@ -1813,7 +1820,7 @@ namespace lsp
         {
             IF_ARCH_X86(
                 float stub0[16] __lsp_aligned32;
-                expander_knee_t knee __lsp_aligned32;
+                expander_knee_t knee[2] __lsp_aligned32;
                 float mem[32] __lsp_aligned32;
                 float stub[16] __lsp_aligned32;
                 size_t mask;
@@ -1911,7 +1918,8 @@ namespace lsp
                   [count] "+r" (count),
                   [mask] "=&r" (mask)
                 : [exp] "r" (c),
-                  [knee] "o" (knee),
+                  [knee] "o" (knee[1]),
+                  [KNEE] "m" (knee),
                   [mem] "o" (mem),
                   [stub0] "o" (stub0),
                   [stub] "o" (stub),
@@ -2135,7 +2143,7 @@ namespace lsp
         {
             IF_ARCH_X86(
                 float stub0[16] __lsp_aligned32;
-                expander_knee_t knee __lsp_aligned32;
+                expander_knee_t knee[2] __lsp_aligned32;
                 float mem[16] __lsp_aligned32;
                 float stub[16] __lsp_aligned32;
                 size_t mask;
@@ -2207,7 +2215,8 @@ namespace lsp
                   [count] "+r" (count),
                   [mask] "=&r" (mask)
                 : [exp] "r" (c),
-                  [knee] "o" (knee),
+                  [knee] "o" (knee[1]),
+                  [KNEE] "m" (knee),
                   [mem] "o" (mem),
                   [stub0] "o" (stub0),
                   [stub] "o" (stub),
@@ -2227,7 +2236,7 @@ namespace lsp
         {
             IF_ARCH_X86(
                 float stub0[16] __lsp_aligned32;
-                expander_knee_t knee __lsp_aligned32;
+                expander_knee_t knee[2] __lsp_aligned32;
                 float mem[32] __lsp_aligned32;
                 float stub[16] __lsp_aligned32;
                 size_t mask;
@@ -2315,7 +2324,8 @@ namespace lsp
                   [count] "+r" (count),
                   [mask] "=&r" (mask)
                 : [exp] "r" (c),
-                  [knee] "o" (knee),
+                  [knee] "o" (knee[1]),
+                  [KNEE] "m" (knee),
                   [mem] "o" (mem),
                   [stub0] "o" (stub0),
                   [stub] "o" (stub),
@@ -2337,7 +2347,7 @@ namespace lsp
         {
             IF_ARCH_X86(
                 float stub0[16] __lsp_aligned32;
-                expander_knee_t knee __lsp_aligned32;
+                expander_knee_t knee[2] __lsp_aligned32;
                 float mem[16] __lsp_aligned32;
                 float stub[16] __lsp_aligned32;
                 size_t mask;
@@ -2415,7 +2425,8 @@ namespace lsp
                   [count] "+r" (count),
                   [mask] "=&r" (mask)
                 : [exp] "r" (c),
-                  [knee] "o" (knee),
+                  [knee] "o" (knee[1]),
+                  [KNEE] "m" (knee),
                   [mem] "o" (mem),
                   [stub0] "o" (stub0),
                   [stub] "o" (stub),
@@ -2435,7 +2446,7 @@ namespace lsp
         {
             IF_ARCH_X86(
                 float stub0[16] __lsp_aligned32;
-                expander_knee_t knee __lsp_aligned32;
+                expander_knee_t knee[2] __lsp_aligned32;
                 float mem[32] __lsp_aligned32;
                 float stub[16] __lsp_aligned32;
                 size_t mask;
@@ -2533,7 +2544,8 @@ namespace lsp
                   [count] "+r" (count),
                   [mask] "=&r" (mask)
                 : [exp] "r" (c),
-                  [knee] "o" (knee),
+                  [knee] "o" (knee[1]),
+                  [KNEE] "m" (knee),
                   [mem] "o" (mem),
                   [stub0] "o" (stub0),
                   [stub] "o" (stub),
