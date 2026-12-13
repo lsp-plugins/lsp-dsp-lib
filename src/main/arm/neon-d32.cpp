@@ -21,6 +21,7 @@
 
 #include <lsp-plug.in/common/types.h>
 #include <lsp-plug.in/common/cpuid.h>
+#include <lsp-plug.in/common/envconfig.h>
 
 #if defined(ARCH_ARM6) || defined(ARCH_ARM7)
     #include <private/dsp/exports.h>
@@ -76,11 +77,22 @@
 
     #define EXPORT2(function, export) \
     { \
+        TEST_EXPORT(neon_d32::export); \
         dsp::function                       = neon_d32::export; \
         dsp::LSP_DSP_LIB_MANGLE(function)   = neon_d32::export; \
-        TEST_EXPORT(neon_d32::export); \
     }
     #define EXPORT1(function)                   EXPORT2(function, function)
+
+    #define CEXPORT2(cond, function, export) \
+    { \
+        TEST_EXPORT(neon_d32::export); \
+        if (cond) \
+        { \
+            dsp::function                       = neon_d32::export; \
+            dsp::LSP_DSP_LIB_MANGLE(function)   = neon_d32::export; \
+        } \
+    }
+    #define CEXPORT1(cond, function)            CEXPORT2(cond, function, function)
 
     namespace lsp
     {
@@ -91,8 +103,10 @@
                 if ((f->hwcap[0] & (CPU_HWCAP0_VFPD32 | CPU_HWCAP0_NEON)) != (CPU_HWCAP0_VFPD32 | CPU_HWCAP0_NEON))
                     return;
 
-                EXPORT1(copy);
-                EXPORT1(move);
+                const bool use_own_copy = !env_check_enabled("LSP_DSP_STD_MEMCPY");
+
+                CEXPORT1(use_own_copy, copy);
+                CEXPORT1(use_own_copy, move);
                 EXPORT1(fill);
                 EXPORT1(fill_zero);
                 EXPORT1(fill_one);

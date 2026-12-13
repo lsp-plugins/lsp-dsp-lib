@@ -21,6 +21,7 @@
 
 #include <lsp-plug.in/common/types.h>
 #include <lsp-plug.in/common/cpuid.h>
+#include <lsp-plug.in/common/envconfig.h>
 
 #ifdef ARCH_AARCH64
     #include <private/dsp/exports.h>
@@ -58,24 +59,10 @@ namespace lsp
         }
         #define EXPORT1(function)                   EXPORT2(function, function)
 
-        static const bool check_not_disabled(const char *name)
-        {
-            const char *value = getenv(name);
-            if (value == NULL)
-                return true;
-            if (!(strcmp(value, "1")))
-                return false;
-            if (!(strcmp(value, "on")))
-                return false;
-            if (!(strcmp(value, "yes")))
-                return false;
-            return true;
-        }
-
         void dsp_init(const cpuid_t *f)
         {
             // Initialize Advanced SIMD support
-            const bool asimd_on = check_not_disabled("LSP_DSP_NO_ASIMD");
+            const bool asimd_on = !env_check_enabled("LSP_DSP_NO_ASIMD");
             asimd::dsp_init(f, asimd_on);
         }
     } /* namespace aarch64 */
