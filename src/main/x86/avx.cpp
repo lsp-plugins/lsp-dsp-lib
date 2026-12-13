@@ -502,10 +502,7 @@
                     CEXPORT2(favx, pcomplex_div3, pcomplex_div3_fma3);
                     CEXPORT2(favx, pcomplex_corr, pcomplex_corr_fma3);
 
-                    if (!below_zen3)
-                    {
-                        CEXPORT2(favx, h_sqr_sum, h_sqr_sum_fma3);
-                    }
+                    CEXPORT2(favx && !below_zen3, h_sqr_sum, h_sqr_sum_fma3);
 
                     CEXPORT2(favx, direct_fft, direct_fft_fma3);
                     CEXPORT2(favx, reverse_fft, reverse_fft_fma3);
@@ -567,7 +564,8 @@
                     CEXPORT2(ffma, moving_mean_sqr, moving_mean_psqr_fma3);
                     CEXPORT2(ffma, moving_rms, moving_rms_fma3);
 
-                    CEXPORT2(ffma, lanczos_resample_2x16bit, lanczos_resample_2x16bit_fma3);
+                    // Short 4-tap FMA chain is latency-bound and slower than mul+add on Zen 2
+                    CEXPORT2(ffma && !below_zen3, lanczos_resample_2x16bit, lanczos_resample_2x16bit_fma3);
                     CEXPORT2(ffma, lanczos_resample_2x24bit, lanczos_resample_2x24bit_fma3);
                     CEXPORT2(ffma, lanczos_resample_4x16bit, lanczos_resample_4x16bit_fma3);
                 }
