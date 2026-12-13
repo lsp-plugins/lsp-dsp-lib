@@ -107,6 +107,14 @@
             }
             #define EXPORT1(function)                   EXPORT2(function, function);
 
+            #define CEXPORT2(cond, function, export) \
+                TEST_EXPORT(sse::export); \
+                if (cond) { \
+                    dsp::function                       = sse::export; \
+                    dsp::LSP_DSP_LIB_MANGLE(function)   = sse::export; \
+                }
+            #define CEXPORT1(cond, function)            CEXPORT2(cond, function, function)
+
             void dsp_init(const cpuid_t *f, bool enabled)
             {
                 if ((f->hwcap[0] & CPU_HWCAP0_SSE) != CPU_HWCAP0_SSE)
@@ -129,14 +137,9 @@
                 if (!enabled)
                     return;
 
-                if (!feature_check(f, FEAT_FAST_MOVS))
-                {
-                    EXPORT1(copy);
-                }
-                else
-                {
-                    TEST_EXPORT(copy);
-                }
+                const bool use_own_copy = (!feature_check(f, FEAT_STD_MEMCPY)) && (!feature_check(f, FEAT_FAST_MOVS));
+                CEXPORT1(use_own_copy, copy);
+                CEXPORT1(use_own_copy, move);
                 TEST_EXPORT(copy_movntps);
 
                 EXPORT1(move);

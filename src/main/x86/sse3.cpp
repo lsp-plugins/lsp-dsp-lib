@@ -66,6 +66,14 @@
             #define EXPORT1(export)                         EXPORT2(export, export)
             #define SUPPORT_X64(function)                   IF_ARCH_X86_64(TEST_EXPORT(sse3::function))
 
+            #define CEXPORT2(cond, function, export) \
+                TEST_EXPORT(sse3::export); \
+                if (cond) { \
+                    dsp::function                       = sse3::export; \
+                    dsp::LSP_DSP_LIB_MANGLE(function)   = sse3::export; \
+                }
+            #define CEXPORT1(cond, function)            CEXPORT2(cond, function, function)
+
             void dsp_init(const cpuid_t *f)
             {
                 if (!(f->hwcap[0] & CPU_HWCAP0_SSE3))
@@ -78,15 +86,10 @@
                 EXPORT1(pcomplex_rdiv2);
                 EXPORT1(pcomplex_div3);
 
-                if (!feature_check(f, FEAT_FAST_MOVS))
-                {
-                    EXPORT1(copy);
-                    EXPORT1(move);
-                }
-                else
-                {
-                    TEST_EXPORT(copy);
-                }
+                const bool use_own_copy = (!feature_check(f, FEAT_STD_MEMCPY)) && (!feature_check(f, FEAT_FAST_MOVS));
+                CEXPORT1(use_own_copy, copy);
+                CEXPORT1(use_own_copy, move);
+
                 EXPORT2(pcomplex_mod, pcomplex_mod);
                 EXPORT2_X64(pcomplex_mod, x64_pcomplex_mod);
                 EXPORT2_X64(pcomplex_corr, x64_pcomplex_corr);

@@ -35,6 +35,7 @@ namespace lsp
     {
         enum feature_t
         {
+            FEAT_STD_MEMCPY,        // Use standard memcpy functions
             FEAT_FAST_MOVS,         // Processor implements optimized MOVS instruction
             FEAT_FAST_AVX,          // Fast AVX implementation
             FEAT_FAST_FMA3,         // Fast FMA3 implementation

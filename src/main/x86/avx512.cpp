@@ -96,9 +96,10 @@
 
                 const bool vl = (f->hwcap[0] & (CPU_HWCAP0_AVX512F | CPU_HWCAP0_AVX512VL)) ==
                                 (CPU_HWCAP0_AVX512F | CPU_HWCAP0_AVX512VL);
+                const bool use_own_copy = !feature_check(f, FEAT_STD_MEMCPY);
 
-                CEXPORT1(vl, copy);
-                CEXPORT1(vl, move);
+                CEXPORT1(vl && use_own_copy, copy);
+                CEXPORT1(vl && use_own_copy, move);
 
                 CEXPORT1(vl, abs1);
                 CEXPORT1(vl, abs2);

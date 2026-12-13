@@ -95,15 +95,16 @@
 
                 // This routine sucks on AMD Bulldozer processor family but is pretty great on Intel
                 // Not tested on AMD Processors above Bulldozer family
-                bool favx       = feature_check(f, FEAT_FAST_AVX);
-                bool ffma       = favx && feature_check(f, FEAT_FAST_FMA3);
-                bool below_zen3 = feature_check(f, FEAT_BELOW_ZEN3);
+                const bool favx       = feature_check(f, FEAT_FAST_AVX);
+                const bool ffma       = favx && feature_check(f, FEAT_FAST_FMA3);
+                const bool below_zen3 = feature_check(f, FEAT_BELOW_ZEN3);
+                const bool use_own_copy = !feature_check(f, FEAT_STD_MEMCPY);
 
                 CEXPORT2_X64(favx, reverse1, reverse1);
                 CEXPORT2_X64(favx, reverse2, reverse2);
 
-                CEXPORT1(favx, copy);
-                CEXPORT1(favx, move);
+                CEXPORT1(favx && use_own_copy, copy);
+                CEXPORT1(favx && use_own_copy, move);
                 CEXPORT1(favx, fill);
                 CEXPORT1(favx, fill_zero);
                 CEXPORT1(favx, fill_one);
