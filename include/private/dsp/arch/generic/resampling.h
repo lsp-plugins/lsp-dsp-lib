@@ -89,7 +89,7 @@ namespace lsp
 {
     namespace generic
     {
-        static const float lanczos_2x16bit[] =
+        static const float lanczos_2x16bit[] __lsp_aligned64 =
         {
             -0.0000000000000000f,
             -0.0017562465551615f,
@@ -133,7 +133,7 @@ namespace lsp
             -0.0017562465551615f
         };
 
-        static const float lanczos_2x24bit[] =
+        static const float lanczos_2x24bit[] __lsp_aligned64 =
         {
             -0.0000000000000000f,
             -0.0000420749334770f,
@@ -385,7 +385,7 @@ namespace lsp
             -0.0000420749334770f,
         };
 
-        static const float lanczos_3x16bit[] =
+        static const float lanczos_3x16bit[] __lsp_aligned64 =
         {
             -0.0000000000000000f,
             -0.0009815489562645f,
@@ -449,7 +449,7 @@ namespace lsp
             -0.0009815489562645f,
         };
 
-        static const float lanczos_3x24bit[] =
+        static const float lanczos_3x24bit[] __lsp_aligned64 =
         {
             -0.0000000000000000f,
             -0.0000241622796987f,
@@ -825,7 +825,7 @@ namespace lsp
             -0.0000241622796987f
         };
 
-        static const float lanczos_4x16bit[] =
+        static const float lanczos_4x16bit[] __lsp_aligned64 =
         {
             -0.0000000000000000f,
             -0.0005913155824994f,
@@ -909,7 +909,7 @@ namespace lsp
             -0.0005913155824994f
         };
 
-        static const float lanczos_4x24bit[] =
+        static const float lanczos_4x24bit[] __lsp_aligned64 =
         {
             -0.0000000000000000f,
             -0.0000147567119155f,
@@ -1409,7 +1409,7 @@ namespace lsp
             -0.0000147567119155f,
         };
 
-        static const float lanczos_6x16bit[] =
+        static const float lanczos_6x16bit[] __lsp_aligned64 =
         {
             -0.0000000000000000f,
             -0.0002742009152674f,
@@ -1533,7 +1533,7 @@ namespace lsp
             -0.0002742009152674f
         };
 
-        static const float lanczos_6x24bit[] =
+        static const float lanczos_6x24bit[] __lsp_aligned64 =
         {
             -0.0000000000000000f,
             -0.0000069377460756f,
@@ -2281,7 +2281,7 @@ namespace lsp
             -0.0000069377460756f
         };
 
-        static const float lanczos_8x16bit[] =
+        static const float lanczos_8x16bit[] __lsp_aligned64 =
         {
             -0.0000000000000000f,
             -0.0001561039756442f,
@@ -2445,7 +2445,7 @@ namespace lsp
             -0.0001561039756442f
         };
 
-        static const float lanczos_8x24bit[] =
+        static const float lanczos_8x24bit[] __lsp_aligned64 =
         {
             -0.0000000000000000f,
             -0.0000039770996537f,
