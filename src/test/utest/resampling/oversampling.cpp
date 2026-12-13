@@ -31,6 +31,7 @@ namespace lsp
     {
         void lanczos_resample_2x2(float *dst, const float *src, size_t count);
         void lanczos_resample_2x3(float *dst, const float *src, size_t count);
+        void lanczos_resample_2x24bit(float *dst, const float *src, size_t count);
         void lanczos_resample_2x4(float *dst, const float *src, size_t count);
         void lanczos_resample_3x2(float *dst, const float *src, size_t count);
         void lanczos_resample_3x3(float *dst, const float *src, size_t count);
@@ -53,6 +54,7 @@ namespace lsp
             void lanczos_resample_2x2(float *dst, const float *src, size_t count);
             void lanczos_resample_2x3(float *dst, const float *src, size_t count);
             void lanczos_resample_2x4(float *dst, const float *src, size_t count);
+            void lanczos_resample_2x24bit(float *dst, const float *src, size_t count);
             void lanczos_resample_3x2(float *dst, const float *src, size_t count);
             void lanczos_resample_3x3(float *dst, const float *src, size_t count);
             void lanczos_resample_3x4(float *dst, const float *src, size_t count);
@@ -189,6 +191,7 @@ UTEST_BEGIN("dsp.resampling", oversampling)
         IF_ARCH_X86(CALL(generic::lanczos_resample_2x2, sse::lanczos_resample_2x2, 16, 2));
         IF_ARCH_X86(CALL(generic::lanczos_resample_2x3, sse::lanczos_resample_2x3, 16, 2));
         IF_ARCH_X86(CALL(generic::lanczos_resample_2x4, sse::lanczos_resample_2x4, 16, 2));
+        IF_ARCH_X86(CALL(generic::lanczos_resample_2x24bit, sse::lanczos_resample_2x24bit, 16, 2));
         IF_ARCH_X86(CALL(generic::lanczos_resample_3x2, sse::lanczos_resample_3x2, 16, 3));
         IF_ARCH_X86(CALL(generic::lanczos_resample_3x3, sse::lanczos_resample_3x3, 16, 3));
         IF_ARCH_X86(CALL(generic::lanczos_resample_3x4, sse::lanczos_resample_3x4, 16, 3));
