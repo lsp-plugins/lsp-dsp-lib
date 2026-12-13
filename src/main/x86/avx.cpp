@@ -566,6 +566,7 @@
                     CEXPORT2(ffma, moving_mean_sqr, moving_mean_psqr_fma3);
                     CEXPORT2(ffma, moving_rms, moving_rms_fma3);
 
+                    CEXPORT2(ffma, lanczos_resample_2x24bit, lanczos_resample_2x24bit_fma3);
                     CEXPORT2(ffma, lanczos_resample_4x16bit, lanczos_resample_4x16bit_fma3);
                 }
             }
