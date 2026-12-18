@@ -21,6 +21,7 @@
   * LSP_DSP_NO_NEON disables NEON optimizations for ARM32-based CPUs.
   * LSP_DSP_STD_MEMCPY utilizes standard memcpy functions instead own implementations for different instruction sets.
 * Updated build scripts.
+* Updated module versions in dependencies.
 
 === 1.1.2 ===
 * Fixes of AVX-512 implementation of functions `minmax_index` and `abs_minmax_index`.
