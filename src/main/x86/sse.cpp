@@ -48,8 +48,7 @@
 
         #include <private/dsp/arch/x86/sse/pmath.h>
 
-        #include <private/dsp/arch/x86/sse/hmath/hsum.h>
-        #include <private/dsp/arch/x86/sse/hmath/hdotp.h>
+        #include <private/dsp/arch/x86/sse/hmath.h>
 
         #include <private/dsp/arch/x86/sse/mix.h>
         #include <private/dsp/arch/x86/sse/pan.h>
@@ -108,7 +107,15 @@
             }
             #define EXPORT1(function)                   EXPORT2(function, function);
 
-            void dsp_init(const cpuid_t *f)
+            #define CEXPORT2(cond, function, export) \
+                TEST_EXPORT(sse::export); \
+                if (cond) { \
+                    dsp::function                       = sse::export; \
+                    dsp::LSP_DSP_LIB_MANGLE(function)   = sse::export; \
+                }
+            #define CEXPORT1(cond, function)            CEXPORT2(cond, function, function)
+
+            void dsp_init(const cpuid_t *f, bool enabled)
             {
                 if ((f->hwcap[0] & CPU_HWCAP0_SSE) != CPU_HWCAP0_SSE)
                     return;
@@ -127,14 +134,12 @@
                 EXPORT1(start);
                 EXPORT1(finish);
 
-                if (!feature_check(f, FEAT_FAST_MOVS))
-                {
-                    EXPORT1(copy);
-                }
-                else
-                {
-                    TEST_EXPORT(copy);
-                }
+                if (!enabled)
+                    return;
+
+                const bool use_own_copy = (!feature_check(f, FEAT_STD_MEMCPY)) && (!feature_check(f, FEAT_FAST_MOVS));
+                CEXPORT1(use_own_copy, copy);
+                CEXPORT1(use_own_copy, move);
                 TEST_EXPORT(copy_movntps);
 
                 EXPORT1(move);
@@ -272,6 +277,12 @@
                 EXPORT1(h_sqr_dotp);
                 EXPORT1(h_abs_dotp);
 
+                EXPORT1(moving_avg);
+                EXPORT1(moving_pavg);
+                EXPORT1(moving_mean_sqr);
+                EXPORT1(moving_mean_psqr);
+                EXPORT1(moving_rms);
+
                 EXPORT1(fmadd_k3);
                 EXPORT1(fmsub_k3);
                 EXPORT1(fmrsub_k3);
@@ -309,6 +320,8 @@
                 EXPORT1(mix4);
                 EXPORT1(mix_copy4);
                 EXPORT1(mix_add4);
+                EXPORT1(mix_copyn);
+                EXPORT1(mix_addn);
 
                 EXPORT1(lerp_vvv);
                 EXPORT1(lerp_vvk);
@@ -426,6 +439,8 @@
                 EXPORT1(lanczos_resample_2x3);
                 EXPORT1(lanczos_resample_2x4);
                 EXPORT2(lanczos_resample_2x12bit, lanczos_resample_2x4);
+                EXPORT1(lanczos_resample_2x16bit);
+                EXPORT1(lanczos_resample_2x24bit);
 
                 EXPORT1(lanczos_resample_3x2);
                 EXPORT1(lanczos_resample_3x3);
@@ -436,6 +451,7 @@
                 EXPORT1(lanczos_resample_4x3);
                 EXPORT1(lanczos_resample_4x4);
                 EXPORT2(lanczos_resample_4x12bit, lanczos_resample_4x4);
+                EXPORT1(lanczos_resample_4x16bit);
 
                 EXPORT1(lanczos_resample_6x2);
                 EXPORT1(lanczos_resample_6x3);

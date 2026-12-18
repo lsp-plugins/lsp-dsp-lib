@@ -53,8 +53,7 @@
 
         #include <private/dsp/arch/x86/avx/pmath.h>
 
-        #include <private/dsp/arch/x86/avx/hmath/hsum.h>
-        #include <private/dsp/arch/x86/avx/hmath/hdotp.h>
+        #include <private/dsp/arch/x86/avx/hmath.h>
 
         #include <private/dsp/arch/x86/avx/mix.h>
         #include <private/dsp/arch/x86/avx/pan.h>
@@ -96,15 +95,16 @@
 
                 // This routine sucks on AMD Bulldozer processor family but is pretty great on Intel
                 // Not tested on AMD Processors above Bulldozer family
-                bool favx       = feature_check(f, FEAT_FAST_AVX);
-                bool ffma       = favx && feature_check(f, FEAT_FAST_FMA3);
-                bool below_zen3 = feature_check(f, FEAT_BELOW_ZEN3);
+                const bool favx       = feature_check(f, FEAT_FAST_AVX);
+                const bool ffma       = favx && feature_check(f, FEAT_FAST_FMA3);
+                const bool below_zen3 = feature_check(f, FEAT_BELOW_ZEN3);
+                const bool use_own_copy = !feature_check(f, FEAT_STD_MEMCPY);
 
                 CEXPORT2_X64(favx, reverse1, reverse1);
                 CEXPORT2_X64(favx, reverse2, reverse2);
 
-                CEXPORT1(favx, copy);
-                CEXPORT1(favx, move);
+                CEXPORT1(favx && use_own_copy, copy);
+                CEXPORT1(favx && use_own_copy, move);
                 CEXPORT1(favx, fill);
                 CEXPORT1(favx, fill_zero);
                 CEXPORT1(favx, fill_one);
@@ -314,6 +314,12 @@
                 CEXPORT1(favx, h_sqr_dotp);
                 CEXPORT1(favx, h_abs_dotp);
 
+                CEXPORT1(favx, moving_avg);
+                CEXPORT1(favx, moving_pavg);
+                CEXPORT1(favx, moving_mean_sqr);
+                CEXPORT1(favx, moving_mean_psqr);
+                CEXPORT1(favx, moving_rms);
+
                 CEXPORT1(favx, mix2);
                 CEXPORT1(favx, mix_copy2);
                 CEXPORT1(favx, mix_add2);
@@ -323,6 +329,8 @@
                 CEXPORT1(favx, mix4);
                 CEXPORT1(favx, mix_copy4);
                 CEXPORT1(favx, mix_add4);
+                CEXPORT1(favx, mix_copyn);
+                CEXPORT1(favx, mix_addn);
 
                 CEXPORT1(favx, depan_lin);
                 CEXPORT1(favx, depan_eqpow);
@@ -366,6 +374,8 @@
                 CEXPORT1(favx, lanczos_resample_2x3);
                 CEXPORT1(favx, lanczos_resample_2x4);
                 CEXPORT2(favx, lanczos_resample_2x12bit, lanczos_resample_2x4);
+                CEXPORT1(favx, lanczos_resample_2x16bit);
+                CEXPORT1(favx, lanczos_resample_2x24bit);
 
                 CEXPORT1(favx, lanczos_resample_3x2);
                 CEXPORT1(favx, lanczos_resample_3x3);
@@ -376,6 +386,7 @@
                 CEXPORT1(favx, lanczos_resample_4x3);
                 CEXPORT1(favx, lanczos_resample_4x4);
                 CEXPORT2(favx, lanczos_resample_4x12bit, lanczos_resample_4x4);
+                CEXPORT1(favx, lanczos_resample_4x16bit);
 
                 CEXPORT1(favx, lanczos_resample_6x2);
                 CEXPORT1(favx, lanczos_resample_6x3);
@@ -492,10 +503,7 @@
                     CEXPORT2(favx, pcomplex_div3, pcomplex_div3_fma3);
                     CEXPORT2(favx, pcomplex_corr, pcomplex_corr_fma3);
 
-                    if (!below_zen3)
-                    {
-                        CEXPORT2(favx, h_sqr_sum, h_sqr_sum_fma3);
-                    }
+                    CEXPORT2(favx && !below_zen3, h_sqr_sum, h_sqr_sum_fma3);
 
                     CEXPORT2(favx, direct_fft, direct_fft_fma3);
                     CEXPORT2(favx, reverse_fft, reverse_fft_fma3);
@@ -533,6 +541,18 @@
                     CEXPORT2(favx, pmix_k1, pmix_k1_fma3);
                     CEXPORT2(favx, pmix_k2, lerp_vvk_fma3);
 
+                    CEXPORT2(favx, mix2, mix2_fma3);
+                    CEXPORT2(favx, mix_copy2, mix_copy2_fma3);
+                    CEXPORT2(favx, mix_add2, mix_add2_fma3);
+                    CEXPORT2(favx, mix3, mix3_fma3);
+                    CEXPORT2(favx, mix_copy3, mix_copy3_fma3);
+                    CEXPORT2(favx, mix_add3, mix_add3_fma3);
+                    CEXPORT2(favx, mix4, mix4_fma3);
+                    CEXPORT2(favx, mix_copy4, mix_copy4_fma3);
+                    CEXPORT2(favx, mix_add4, mix_add4_fma3);
+                    CEXPORT2(favx, mix_copyn, mix_copyn_fma3);
+                    CEXPORT2(favx, mix_addn, mix_addn_fma3);
+
                     CEXPORT2(favx, lerp_vvv, lerp_vvv_fma3);
                     CEXPORT2(favx, lerp_vvk, lerp_vvk_fma3);
                     CEXPORT2(favx, lerp_vkv, lerp_vkv_fma3);
@@ -540,6 +560,15 @@
                     CEXPORT2(favx, lerp_kvv, lerp_kvv_fma3);
                     CEXPORT2(favx, lerp_kvk, lerp_kvk_fma3);
                     CEXPORT2(favx, lerp_kkv, lerp_kkv_fma3);
+
+                    CEXPORT2(ffma, moving_mean_sqr, moving_mean_sqr_fma3);
+                    CEXPORT2(ffma, moving_mean_sqr, moving_mean_psqr_fma3);
+                    CEXPORT2(ffma, moving_rms, moving_rms_fma3);
+
+                    // Short 4-tap FMA chain is latency-bound and slower than mul+add on Zen 2
+                    CEXPORT2(ffma && !below_zen3, lanczos_resample_2x16bit, lanczos_resample_2x16bit_fma3);
+                    CEXPORT2(ffma, lanczos_resample_2x24bit, lanczos_resample_2x24bit_fma3);
+                    CEXPORT2(ffma, lanczos_resample_4x16bit, lanczos_resample_4x16bit_fma3);
                 }
             }
         } /* namespace avx */

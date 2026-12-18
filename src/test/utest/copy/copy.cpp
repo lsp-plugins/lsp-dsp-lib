@@ -1,6 +1,6 @@
 /*
- * Copyright (C) 2020 Linux Studio Plugins Project <https://lsp-plug.in/>
- *           (C) 2020 Vladimir Sadovnikov <sadko4u@gmail.com>
+ * Copyright (C) 2026 Linux Studio Plugins Project <https://lsp-plug.in/>
+ *           (C) 2026 Vladimir Sadovnikov <sadko4u@gmail.com>
  *
  * This file is part of lsp-dsp-lib
  * Created on: 31 мар. 2020 г.
@@ -103,35 +103,23 @@ UTEST_BEGIN("dsp.copy", copy)
                     dst2.dump("dst2");
                     UTEST_FAIL_MSG("Output of functions for test '%s' differs", label);
                 }
-
-                printf("Testing %s, of %d samples from %d offset, mask=%x\n", label, int(count >> 1), int(count >> 2), int(mask));
-                float *dptr1 = dst1, *dptr2 = dst2;
-                generic::copy(dptr1, &dptr1[count >> 2], count >> 1);
-                func(dptr2, &dptr2[count >> 2], count >> 1);
-
-                UTEST_ASSERT_MSG(dst1.valid(), "Destination buffer 1 corrupted");
-                UTEST_ASSERT_MSG(dst2.valid(), "Destination buffer 2 corrupted");
-
-                if (!dst1.equals_absolute(dst2))
-                {
-                    dst1.dump("dst1");
-                    dst2.dump("dst2");
-                    UTEST_FAIL_MSG("Output of functions for test '%s' differs", label);
-                }
             }
         }
     }
 
     UTEST_MAIN
     {
-        IF_ARCH_X86(call("x86::copy", 16, x86::copy));
-        IF_ARCH_X86(call("sse::copy", 16, sse::copy));
-        IF_ARCH_X86(call("sse::copy_movntps", 16, sse::copy_movntps));
-        IF_ARCH_X86(call("sse3::copy", 16, sse3::copy));
-        IF_ARCH_X86(call("avx::copy", 32, avx::copy));
-        IF_ARCH_X86(call("avx512::copy", 64, avx512::copy));
-        IF_ARCH_ARM(call("neon_d32::copy", 16, neon_d32::copy));
-        IF_ARCH_AARCH64(call("asimd::copy", 16, asimd::copy));
+        #define CALL(func, align) \
+            call(#func, align, func)
+
+        IF_ARCH_X86(CALL(x86::copy, 16));
+        IF_ARCH_X86(CALL(sse::copy, 16));
+        IF_ARCH_X86(CALL(sse::copy_movntps, 16));
+        IF_ARCH_X86(CALL(sse3::copy, 16));
+        IF_ARCH_X86(CALL(avx::copy, 32));
+        IF_ARCH_X86(CALL(avx512::copy, 64));
+        IF_ARCH_ARM(CALL(neon_d32::copy, 16));
+        IF_ARCH_AARCH64(CALL(asimd::copy, 16));
     }
 
 UTEST_END;

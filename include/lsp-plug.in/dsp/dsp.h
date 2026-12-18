@@ -65,6 +65,7 @@
 #include <lsp-plug.in/dsp/common/resampling.h>
 #include <lsp-plug.in/dsp/common/search.h>
 #include <lsp-plug.in/dsp/common/smath.h>
+#include <lsp-plug.in/dsp/common/vmix.h>
 #include <lsp-plug.in/dsp/common/interpolation.h>
 
 #endif /* LSP_PLUG_IN_DSP_DSP_H_ */

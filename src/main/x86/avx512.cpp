@@ -96,9 +96,10 @@
 
                 const bool vl = (f->hwcap[0] & (CPU_HWCAP0_AVX512F | CPU_HWCAP0_AVX512VL)) ==
                                 (CPU_HWCAP0_AVX512F | CPU_HWCAP0_AVX512VL);
+                const bool use_own_copy = !feature_check(f, FEAT_STD_MEMCPY);
 
-                CEXPORT1(vl, copy);
-                CEXPORT1(vl, move);
+                CEXPORT1(vl && use_own_copy, copy);
+                CEXPORT1(vl && use_own_copy, move);
 
                 CEXPORT1(vl, abs1);
                 CEXPORT1(vl, abs2);
@@ -373,6 +374,8 @@
                 CEXPORT1(vl, mix4);
                 CEXPORT1(vl, mix_copy4);
                 CEXPORT1(vl, mix_add4);
+                CEXPORT1(vl, mix_copyn);
+                CEXPORT1(vl, mix_addn);
 
                 CEXPORT1(vl, h_sum);
                 CEXPORT1(vl, h_sqr_sum);
@@ -381,6 +384,12 @@
                 CEXPORT1(vl, h_dotp);
                 CEXPORT1(vl, h_sqr_dotp);
                 CEXPORT1(vl, h_abs_dotp);
+
+                CEXPORT1(vl, moving_avg);
+                CEXPORT1(vl, moving_pavg);
+                CEXPORT1(vl, moving_mean_sqr);
+                CEXPORT1(vl, moving_mean_psqr);
+                CEXPORT1(vl, moving_rms);
 
                 CEXPORT1(vl, direct_fft);
                 CEXPORT1(vl, reverse_fft);

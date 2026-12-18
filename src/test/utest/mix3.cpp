@@ -45,6 +45,10 @@ namespace lsp
             void mix3(float *dst, const float *src1, const float *src2, float k1, float k2, float k3, size_t count);
             void mix_copy3(float *dst, const float *src1, const float *src2, const float *src3, float k1, float k2, float k3, size_t count);
             void mix_add3(float *dst, const float *src1, const float *src2, const float *src3, float k1, float k2, float k3, size_t count);
+
+            void mix3_fma3(float *dst, const float *src1, const float *src2, float k1, float k2, float k3, size_t count);
+            void mix_copy3_fma3(float *dst, const float *src1, const float *src2, const float *src3, float k1, float k2, float k3, size_t count);
+            void mix_add3_fma3(float *dst, const float *src1, const float *src2, const float *src3, float k1, float k2, float k3, size_t count);
         }
 
         namespace avx512
@@ -174,6 +178,9 @@ UTEST_BEGIN("dsp", mix3)
         IF_ARCH_X86(CALL(generic::mix3, avx::mix3, 32));
         IF_ARCH_X86(CALL(generic::mix_copy3, avx::mix_copy3, 32));
         IF_ARCH_X86(CALL(generic::mix_add3, avx::mix_add3, 32));
+        IF_ARCH_X86(CALL(generic::mix3, avx::mix3_fma3, 32));
+        IF_ARCH_X86(CALL(generic::mix_copy3, avx::mix_copy3_fma3, 32));
+        IF_ARCH_X86(CALL(generic::mix_add3, avx::mix_add3_fma3, 32));
 
         IF_ARCH_X86(CALL(generic::mix3, avx512::mix3, 64));
         IF_ARCH_X86(CALL(generic::mix_copy3, avx512::mix_copy3, 64));

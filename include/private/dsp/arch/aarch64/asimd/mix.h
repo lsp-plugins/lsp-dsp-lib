@@ -1013,6 +1013,415 @@ namespace lsp
                   "v28", "v29", "v30", "v31"
             );
         }
+
+        void mix_copyn(float *dst, const float * const * v, const float *k, size_t inputs, size_t samples)
+        {
+            // For inputs less than 5 it is better to call specific functions
+            switch (inputs)
+            {
+                case 4:
+                    dsp::mix_copy4(dst,
+                        v[0], v[1], v[2], v[3],
+                        k[0], k[1], k[2], k[3],
+                        samples);
+                    return;
+                case 3:
+                    dsp::mix_copy3(dst,
+                        v[0], v[1], v[2],
+                        k[0], k[1], k[2],
+                        samples);
+                    return;
+                case 2:
+                    dsp::mix_copy2(dst,
+                        v[0], v[1],
+                        k[0], k[1],
+                        samples);
+                    return;
+                case 1:
+                    dsp::mul_k3(dst, v[0], k[0], samples);
+                    return;
+                case 0:
+                    dsp::fill(dst, 0.0f, samples);
+                    return;
+                default:
+                    break;
+            }
+
+            IF_ARCH_AARCH64(
+                size_t off;
+                size_t i;
+                size_t pv, pk, ppv;
+            );
+
+            ARCH_AARCH64_ASM(
+                __ASM_EMIT("subs        %[samples], %[samples], #32")
+                __ASM_EMIT("eor         %[off], %[off], %[off]")
+                __ASM_EMIT("b.lo        200f")
+                /* 32x blocks */
+                __ASM_EMIT("100:")
+                __ASM_EMIT("mov         %[pv], %[v]")
+                __ASM_EMIT("mov         %[pk], %[k]")
+                __ASM_EMIT("ldr         %[ppv], [%[pv]], #8")
+                __ASM_EMIT("ld1r        {v31.4s}, [%[pk]], #4")         // q15  = k0
+                __ASM_EMIT("add         %[ppv], %[ppv], %[off]")
+                __ASM_EMIT("sub         %[i], %[inputs], #1")           // i    = inputs-1
+                __ASM_EMIT("ldp         q0, q1, [%[ppv], #0x00]")       // v0   = v0
+                __ASM_EMIT("ldp         q2, q3, [%[ppv], #0x20]")
+                __ASM_EMIT("ldp         q4, q5, [%[ppv], #0x40]")
+                __ASM_EMIT("ldp         q6, q7, [%[ppv], #0x60]")
+                __ASM_EMIT("fmul        v0.4s, v0.4s, v31.4s")          // v0   = s = v0*k0
+                __ASM_EMIT("fmul        v1.4s, v1.4s, v31.4s")
+                __ASM_EMIT("fmul        v2.4s, v2.4s, v31.4s")
+                __ASM_EMIT("fmul        v3.4s, v3.4s, v31.4s")
+                __ASM_EMIT("fmul        v4.4s, v4.4s, v31.4s")
+                __ASM_EMIT("fmul        v5.4s, v5.4s, v31.4s")
+                __ASM_EMIT("fmul        v6.4s, v6.4s, v31.4s")
+                __ASM_EMIT("fmul        v7.4s, v7.4s, v31.4s")
+                __ASM_EMIT("101:")
+                    __ASM_EMIT("ldr         %[ppv], [%[pv]], #8")
+                    __ASM_EMIT("ld1r        {v31.4s}, [%[pk]], #4")         // q15  = ki
+                    __ASM_EMIT("add         %[ppv], %[ppv], %[off]")
+                    __ASM_EMIT("subs        %[i], %[i], #1")
+                    __ASM_EMIT("ldp         q16, q17, [%[ppv], #0x00]")     // v16  = vi
+                    __ASM_EMIT("ldp         q18, q19, [%[ppv], #0x20]")
+                    __ASM_EMIT("ldp         q20, q21, [%[ppv], #0x40]")
+                    __ASM_EMIT("ldp         q22, q23, [%[ppv], #0x60]")
+                    __ASM_EMIT("fmla        v0.4s, v16.4s, v31.4s")         // v0   = s' = s + vi*ki
+                    __ASM_EMIT("fmla        v1.4s, v17.4s, v31.4s")
+                    __ASM_EMIT("fmla        v2.4s, v18.4s, v31.4s")
+                    __ASM_EMIT("fmla        v3.4s, v19.4s, v31.4s")
+                    __ASM_EMIT("fmla        v4.4s, v20.4s, v31.4s")
+                    __ASM_EMIT("fmla        v5.4s, v21.4s, v31.4s")
+                    __ASM_EMIT("fmla        v6.4s, v22.4s, v31.4s")
+                    __ASM_EMIT("fmla        v7.4s, v23.4s, v31.4s")
+                    __ASM_EMIT("b.hi        101b")
+                __ASM_EMIT("subs        %[samples], %[samples], #32")
+                __ASM_EMIT("stp         q0, q1, [%[dst], #0x00]")
+                __ASM_EMIT("stp         q2, q3, [%[dst], #0x20]")
+                __ASM_EMIT("stp         q4, q5, [%[dst], #0x40]")
+                __ASM_EMIT("stp         q6, q7, [%[dst], #0x60]")
+                __ASM_EMIT("add         %[off], %[off], #0x80")
+                __ASM_EMIT("add         %[dst], %[dst], #0x80")
+                __ASM_EMIT("b.hs        100b")
+
+                /* 16x blocks */
+                __ASM_EMIT("200:")
+                __ASM_EMIT("adds        %[samples], %[samples], #16")
+                __ASM_EMIT("b.lt        400f")
+                __ASM_EMIT("mov         %[pv], %[v]")
+                __ASM_EMIT("mov         %[pk], %[k]")
+                __ASM_EMIT("ldr         %[ppv], [%[pv]], #8")
+                __ASM_EMIT("ld1r        {v31.4s}, [%[pk]], #4")         // q15  = k0
+                __ASM_EMIT("add         %[ppv], %[ppv], %[off]")
+                __ASM_EMIT("sub         %[i], %[inputs], #1")           // i    = inputs-1
+                __ASM_EMIT("ldp         q0, q1, [%[ppv], #0x00]")       // v0   = v0
+                __ASM_EMIT("ldp         q2, q3, [%[ppv], #0x20]")
+                __ASM_EMIT("fmul        v0.4s, v0.4s, v31.4s")          // v0   = s = v0*k0
+                __ASM_EMIT("fmul        v1.4s, v1.4s, v31.4s")
+                __ASM_EMIT("fmul        v2.4s, v2.4s, v31.4s")
+                __ASM_EMIT("fmul        v3.4s, v3.4s, v31.4s")
+                __ASM_EMIT("201:")
+                    __ASM_EMIT("ldr         %[ppv], [%[pv]], #8")
+                    __ASM_EMIT("ld1r        {v31.4s}, [%[pk]], #4")         // q15  = ki
+                    __ASM_EMIT("add         %[ppv], %[ppv], %[off]")
+                    __ASM_EMIT("subs        %[i], %[i], #1")
+                    __ASM_EMIT("ldp         q16, q17, [%[ppv], #0x00]")     // v16  = vi
+                    __ASM_EMIT("ldp         q18, q19, [%[ppv], #0x20]")
+                    __ASM_EMIT("fmla        v0.4s, v16.4s, v31.4s")         // v0   = s' = s + vi*ki
+                    __ASM_EMIT("fmla        v1.4s, v17.4s, v31.4s")
+                    __ASM_EMIT("fmla        v2.4s, v18.4s, v31.4s")
+                    __ASM_EMIT("fmla        v3.4s, v19.4s, v31.4s")
+                    __ASM_EMIT("b.hi        201b")
+                __ASM_EMIT("sub         %[samples], %[samples], #16")
+                __ASM_EMIT("stp         q0, q1, [%[dst], #0x00]")
+                __ASM_EMIT("stp         q2, q3, [%[dst], #0x20]")
+                __ASM_EMIT("add         %[off], %[off], #0x40")
+                __ASM_EMIT("add         %[dst], %[dst], #0x40")
+
+                /* 8x blocks */
+                __ASM_EMIT("400:")
+                __ASM_EMIT("adds        %[samples], %[samples], #8")
+                __ASM_EMIT("b.lt        600f")
+                __ASM_EMIT("mov         %[pv], %[v]")
+                __ASM_EMIT("mov         %[pk], %[k]")
+                __ASM_EMIT("ldr         %[ppv], [%[pv]], #8")
+                __ASM_EMIT("ld1r        {v31.4s}, [%[pk]], #4")         // q15  = k0
+                __ASM_EMIT("add         %[ppv], %[ppv], %[off]")
+                __ASM_EMIT("sub         %[i], %[inputs], #1")           // i    = inputs-1
+                __ASM_EMIT("ldp         q0, q1, [%[ppv], #0x00]")       // v0   = v0
+                __ASM_EMIT("fmul        v0.4s, v0.4s, v31.4s")          // v0   = s = v0*k0
+                __ASM_EMIT("fmul        v1.4s, v1.4s, v31.4s")
+                __ASM_EMIT("401:")
+                    __ASM_EMIT("ldr         %[ppv], [%[pv]], #8")
+                    __ASM_EMIT("ld1r        {v31.4s}, [%[pk]], #4")         // q15  = ki
+                    __ASM_EMIT("add         %[ppv], %[ppv], %[off]")
+                    __ASM_EMIT("subs        %[i], %[i], #1")
+                    __ASM_EMIT("ldp         q16, q17, [%[ppv], #0x00]")     // v16  = vi
+                    __ASM_EMIT("fmla        v0.4s, v16.4s, v31.4s")         // v0   = s' = s + vi*ki
+                    __ASM_EMIT("fmla        v1.4s, v17.4s, v31.4s")
+                    __ASM_EMIT("b.hi        401b")
+                __ASM_EMIT("sub         %[samples], %[samples], #8")
+                __ASM_EMIT("stp         q0, q1, [%[dst], #0x00]")
+                __ASM_EMIT("add         %[off], %[off], #0x20")
+                __ASM_EMIT("add         %[dst], %[dst], #0x20")
+
+                /* 4x blocks */
+                __ASM_EMIT("600:")
+                __ASM_EMIT("adds        %[samples], %[samples], #4")
+                __ASM_EMIT("b.lt        800f")
+                __ASM_EMIT("mov         %[pv], %[v]")
+                __ASM_EMIT("mov         %[pk], %[k]")
+                __ASM_EMIT("ldr         %[ppv], [%[pv]], #8")
+                __ASM_EMIT("ld1r        {v31.4s}, [%[pk]], #4")         // q15  = k0
+                __ASM_EMIT("add         %[ppv], %[ppv], %[off]")
+                __ASM_EMIT("sub         %[i], %[inputs], #1")           // i    = inputs-1
+                __ASM_EMIT("ldr         q0, [%[ppv], #0x00]")           // v0   = v0
+                __ASM_EMIT("fmul        v0.4s, v0.4s, v31.4s")          // v0   = s = v0*k0
+                __ASM_EMIT("601:")
+                    __ASM_EMIT("ldr         %[ppv], [%[pv]], #8")
+                    __ASM_EMIT("ld1r        {v31.4s}, [%[pk]], #4")         // q15  = ki
+                    __ASM_EMIT("add         %[ppv], %[ppv], %[off]")
+                    __ASM_EMIT("subs        %[i], %[i], #1")
+                    __ASM_EMIT("ldr         q16, [%[ppv], #0x00]")          // v16  = vi
+                    __ASM_EMIT("fmla        v0.4s, v16.4s, v31.4s")         // v0   = s' = s + vi*ki
+                    __ASM_EMIT("b.hi        601b")
+                __ASM_EMIT("sub         %[samples], %[samples], #4")
+                __ASM_EMIT("str         q0, [%[dst], #0x00]")
+                __ASM_EMIT("add         %[off], %[off], #0x10")
+                __ASM_EMIT("add         %[dst], %[dst], #0x10")
+
+                /* 1x blocks */
+                __ASM_EMIT("800:")
+                __ASM_EMIT("adds        %[samples], %[samples], #3")
+                __ASM_EMIT("b.lt        1000f")
+                __ASM_EMIT("900:")
+                __ASM_EMIT("mov         %[pv], %[v]")
+                __ASM_EMIT("mov         %[pk], %[k]")
+                __ASM_EMIT("ldr         %[ppv], [%[pv]], #8")
+                __ASM_EMIT("ld1r        {v31.4s}, [%[pk]], #4")         // q15  = k0
+                __ASM_EMIT("add         %[ppv], %[ppv], %[off]")
+                __ASM_EMIT("sub         %[i], %[inputs], #1")           // i    = inputs-1
+                __ASM_EMIT("ld1r        {v0.4s}, [%[ppv]]")             // v0   = v0
+                __ASM_EMIT("fmul        v0.4s, v0.4s, v31.4s")          // v0   = s = v0*k0
+                __ASM_EMIT("801:")
+                    __ASM_EMIT("ldr         %[ppv], [%[pv]], #8")
+                    __ASM_EMIT("ld1r        {v31.4s}, [%[pk]], #4")         // q15  = ki
+                    __ASM_EMIT("add         %[ppv], %[ppv], %[off]")
+                    __ASM_EMIT("subs        %[i], %[i], #1")
+                    __ASM_EMIT("ld1r        {v16.4s}, [%[ppv]]")            // v16  = vi
+                    __ASM_EMIT("fmla        v0.4s, v16.4s, v31.4s")         // v0   = s' = s + vi*ki
+                    __ASM_EMIT("b.hi        801b")
+                __ASM_EMIT("subs        %[samples], %[samples], #1")
+                __ASM_EMIT("st1         {v0.s}[0], [%[dst]]")
+                __ASM_EMIT("add         %[off], %[off], #0x04")
+                __ASM_EMIT("add         %[dst], %[dst], #0x04")
+                __ASM_EMIT("b.ge        900b")
+
+                /* End */
+                __ASM_EMIT("1000:")
+
+                : [dst] "+r" (dst), [samples] "+r" (samples),
+                  [off] "=&r" (off), [i] "=&r" (i),
+                  [pv] "=&r" (pv), [pk] "=&r" (pk), [ppv] "=&r" (ppv)
+                : [v] "r" (v), [k] "r" (k),
+                  [inputs] "r" (inputs)
+                : "cc", "memory",
+                  "v0", "v1", "v2", "v3",
+                  "v4", "v5", "v6", "v7",
+                  "v16", "v17", "v18", "v19",
+                  "v20", "v21", "v22", "v23",
+                  "v31"
+            );
+        }
+
+        void mix_addn(float *dst, const float * const * v, const float *k, size_t inputs, size_t samples)
+        {
+            // For inputs less than 5 it is better to call specific functions
+            switch (inputs)
+            {
+                case 4:
+                    dsp::mix_add4(dst,
+                        v[0], v[1], v[2], v[3],
+                        k[0], k[1], k[2], k[3],
+                        samples);
+                    return;
+                case 3:
+                    dsp::mix_add3(dst,
+                        v[0], v[1], v[2],
+                        k[0], k[1], k[2],
+                        samples);
+                    return;
+                case 2:
+                    dsp::mix_add2(dst,
+                        v[0], v[1],
+                        k[0], k[1],
+                        samples);
+                    return;
+                case 1:
+                    dsp::fmadd_k3(dst, v[0], k[0], samples);
+                    return;
+                case 0:
+                    return;
+                default:
+                    break;
+            }
+
+            IF_ARCH_AARCH64(
+                size_t off;
+                size_t i;
+                size_t pv, pk, ppv;
+            );
+
+            ARCH_AARCH64_ASM(
+                __ASM_EMIT("subs        %[samples], %[samples], #32")
+                __ASM_EMIT("eor         %[off], %[off], %[off]")
+                __ASM_EMIT("b.lo        200f")
+                /* 32x blocks */
+                __ASM_EMIT("100:")
+                __ASM_EMIT("mov         %[pv], %[v]")
+                __ASM_EMIT("mov         %[pk], %[k]")
+                __ASM_EMIT("mov         %[i], %[inputs]")               // i    = inputs
+                __ASM_EMIT("ldp         q0, q1, [%[dst], #0x00]")       // v0   = v0
+                __ASM_EMIT("ldp         q2, q3, [%[dst], #0x20]")
+                __ASM_EMIT("ldp         q4, q5, [%[dst], #0x40]")
+                __ASM_EMIT("ldp         q6, q7, [%[dst], #0x60]")
+                __ASM_EMIT("101:")
+                    __ASM_EMIT("ldr         %[ppv], [%[pv]], #8")
+                    __ASM_EMIT("ld1r        {v31.4s}, [%[pk]], #4")         // q15  = ki
+                    __ASM_EMIT("add         %[ppv], %[ppv], %[off]")
+                    __ASM_EMIT("subs        %[i], %[i], #1")
+                    __ASM_EMIT("ldp         q16, q17, [%[ppv], #0x00]")     // v16  = vi
+                    __ASM_EMIT("ldp         q18, q19, [%[ppv], #0x20]")
+                    __ASM_EMIT("ldp         q20, q21, [%[ppv], #0x40]")
+                    __ASM_EMIT("ldp         q22, q23, [%[ppv], #0x60]")
+                    __ASM_EMIT("fmla        v0.4s, v16.4s, v31.4s")         // v0   = s' = s + vi*ki
+                    __ASM_EMIT("fmla        v1.4s, v17.4s, v31.4s")
+                    __ASM_EMIT("fmla        v2.4s, v18.4s, v31.4s")
+                    __ASM_EMIT("fmla        v3.4s, v19.4s, v31.4s")
+                    __ASM_EMIT("fmla        v4.4s, v20.4s, v31.4s")
+                    __ASM_EMIT("fmla        v5.4s, v21.4s, v31.4s")
+                    __ASM_EMIT("fmla        v6.4s, v22.4s, v31.4s")
+                    __ASM_EMIT("fmla        v7.4s, v23.4s, v31.4s")
+                    __ASM_EMIT("b.hi        101b")
+                __ASM_EMIT("subs        %[samples], %[samples], #32")
+                __ASM_EMIT("stp         q0, q1, [%[dst], #0x00]")
+                __ASM_EMIT("stp         q2, q3, [%[dst], #0x20]")
+                __ASM_EMIT("stp         q4, q5, [%[dst], #0x40]")
+                __ASM_EMIT("stp         q6, q7, [%[dst], #0x60]")
+                __ASM_EMIT("add         %[off], %[off], #0x80")
+                __ASM_EMIT("add         %[dst], %[dst], #0x80")
+                __ASM_EMIT("b.hs        100b")
+
+                /* 16x blocks */
+                __ASM_EMIT("200:")
+                __ASM_EMIT("adds        %[samples], %[samples], #16")
+                __ASM_EMIT("b.lt        400f")
+                __ASM_EMIT("mov         %[pv], %[v]")
+                __ASM_EMIT("mov         %[pk], %[k]")
+                __ASM_EMIT("mov         %[i], %[inputs]")               // i    = inputs
+                __ASM_EMIT("ldp         q0, q1, [%[dst], #0x00]")       // v0   = v0
+                __ASM_EMIT("ldp         q2, q3, [%[dst], #0x20]")
+                __ASM_EMIT("201:")
+                    __ASM_EMIT("ldr         %[ppv], [%[pv]], #8")
+                    __ASM_EMIT("ld1r        {v31.4s}, [%[pk]], #4")         // q15  = ki
+                    __ASM_EMIT("add         %[ppv], %[ppv], %[off]")
+                    __ASM_EMIT("subs        %[i], %[i], #1")
+                    __ASM_EMIT("ldp         q16, q17, [%[ppv], #0x00]")     // v16  = vi
+                    __ASM_EMIT("ldp         q18, q19, [%[ppv], #0x20]")
+                    __ASM_EMIT("fmla        v0.4s, v16.4s, v31.4s")         // v0   = s' = s + vi*ki
+                    __ASM_EMIT("fmla        v1.4s, v17.4s, v31.4s")
+                    __ASM_EMIT("fmla        v2.4s, v18.4s, v31.4s")
+                    __ASM_EMIT("fmla        v3.4s, v19.4s, v31.4s")
+                    __ASM_EMIT("b.hi        201b")
+                __ASM_EMIT("sub         %[samples], %[samples], #16")
+                __ASM_EMIT("stp         q0, q1, [%[dst], #0x00]")
+                __ASM_EMIT("stp         q2, q3, [%[dst], #0x20]")
+                __ASM_EMIT("add         %[off], %[off], #0x40")
+                __ASM_EMIT("add         %[dst], %[dst], #0x40")
+
+                /* 8x blocks */
+                __ASM_EMIT("400:")
+                __ASM_EMIT("adds        %[samples], %[samples], #8")
+                __ASM_EMIT("b.lt        600f")
+                __ASM_EMIT("mov         %[pv], %[v]")
+                __ASM_EMIT("mov         %[pk], %[k]")
+                __ASM_EMIT("mov         %[i], %[inputs]")               // i    = inputs
+                __ASM_EMIT("ldp         q0, q1, [%[dst], #0x00]")       // v0   = v0
+                __ASM_EMIT("401:")
+                    __ASM_EMIT("ldr         %[ppv], [%[pv]], #8")
+                    __ASM_EMIT("ld1r        {v31.4s}, [%[pk]], #4")         // q15  = ki
+                    __ASM_EMIT("add         %[ppv], %[ppv], %[off]")
+                    __ASM_EMIT("subs        %[i], %[i], #1")
+                    __ASM_EMIT("ldp         q16, q17, [%[ppv], #0x00]")     // v16  = vi
+                    __ASM_EMIT("fmla        v0.4s, v16.4s, v31.4s")         // v0   = s' = s + vi*ki
+                    __ASM_EMIT("fmla        v1.4s, v17.4s, v31.4s")
+                    __ASM_EMIT("b.hi        401b")
+                __ASM_EMIT("sub         %[samples], %[samples], #8")
+                __ASM_EMIT("stp         q0, q1, [%[dst], #0x00]")
+                __ASM_EMIT("add         %[off], %[off], #0x20")
+                __ASM_EMIT("add         %[dst], %[dst], #0x20")
+
+                /* 4x blocks */
+                __ASM_EMIT("600:")
+                __ASM_EMIT("adds        %[samples], %[samples], #4")
+                __ASM_EMIT("b.lt        800f")
+                __ASM_EMIT("mov         %[pv], %[v]")
+                __ASM_EMIT("mov         %[pk], %[k]")
+                __ASM_EMIT("mov         %[i], %[inputs]")               // i    = inputs
+                __ASM_EMIT("ldr         q0, [%[dst], #0x00]")           // v0   = v0
+                __ASM_EMIT("601:")
+                    __ASM_EMIT("ldr         %[ppv], [%[pv]], #8")
+                    __ASM_EMIT("ld1r        {v31.4s}, [%[pk]], #4")         // q15  = ki
+                    __ASM_EMIT("add         %[ppv], %[ppv], %[off]")
+                    __ASM_EMIT("subs        %[i], %[i], #1")
+                    __ASM_EMIT("ldr         q16, [%[ppv], #0x00]")          // v16  = vi
+                    __ASM_EMIT("fmla        v0.4s, v16.4s, v31.4s")         // v0   = s' = s + vi*ki
+                    __ASM_EMIT("b.hi        601b")
+                __ASM_EMIT("sub         %[samples], %[samples], #4")
+                __ASM_EMIT("str         q0, [%[dst], #0x00]")
+                __ASM_EMIT("add         %[off], %[off], #0x10")
+                __ASM_EMIT("add         %[dst], %[dst], #0x10")
+
+                /* 1x blocks */
+                __ASM_EMIT("800:")
+                __ASM_EMIT("adds        %[samples], %[samples], #3")
+                __ASM_EMIT("b.lt        1000f")
+                __ASM_EMIT("900:")
+                __ASM_EMIT("mov         %[pv], %[v]")
+                __ASM_EMIT("mov         %[pk], %[k]")
+                __ASM_EMIT("mov         %[i], %[inputs]")               // i    = inputs
+                __ASM_EMIT("ld1r        {v0.4s}, [%[dst]]")             // v0   = v0
+                __ASM_EMIT("801:")
+                    __ASM_EMIT("ldr         %[ppv], [%[pv]], #8")
+                    __ASM_EMIT("ld1r        {v31.4s}, [%[pk]], #4")         // q15  = ki
+                    __ASM_EMIT("add         %[ppv], %[ppv], %[off]")
+                    __ASM_EMIT("subs        %[i], %[i], #1")
+                    __ASM_EMIT("ld1r        {v16.4s}, [%[ppv]]")            // v16  = vi
+                    __ASM_EMIT("fmla        v0.4s, v16.4s, v31.4s")         // v0   = s' = s + vi*ki
+                    __ASM_EMIT("b.hi        801b")
+                __ASM_EMIT("subs        %[samples], %[samples], #1")
+                __ASM_EMIT("st1         {v0.s}[0], [%[dst]]")
+                __ASM_EMIT("add         %[off], %[off], #0x04")
+                __ASM_EMIT("add         %[dst], %[dst], #0x04")
+                __ASM_EMIT("b.ge        900b")
+
+                /* End */
+                __ASM_EMIT("1000:")
+
+                : [dst] "+r" (dst), [samples] "+r" (samples),
+                  [off] "=&r" (off), [i] "=&r" (i),
+                  [pv] "=&r" (pv), [pk] "=&r" (pk), [ppv] "=&r" (ppv)
+                : [v] "r" (v), [k] "r" (k),
+                  [inputs] "r" (inputs)
+                : "cc", "memory",
+                  "v0", "v1", "v2", "v3",
+                  "v4", "v5", "v6", "v7",
+                  "v16", "v17", "v18", "v19",
+                  "v20", "v21", "v22", "v23",
+                  "v31"
+            );
+        }
+
     } /* namespace asimd */
 } /* namespace lsp */
 

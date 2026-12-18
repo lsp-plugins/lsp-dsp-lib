@@ -1,6 +1,6 @@
 /*
- * Copyright (C) 2020 Linux Studio Plugins Project <https://lsp-plug.in/>
- *           (C) 2020 Vladimir Sadovnikov <sadko4u@gmail.com>
+ * Copyright (C) 2026 Linux Studio Plugins Project <https://lsp-plug.in/>
+ *           (C) 2026 Vladimir Sadovnikov <sadko4u@gmail.com>
  *
  * This file is part of lsp-dsp-lib
  * Created on: 31 мар. 2020 г.
@@ -26,58 +26,44 @@
     #error "This header should not be included directly"
 #endif /* PRIVATE_DSP_ARCH_GENERIC_IMPL */
 
+#include <lsp-plug.in/stdlib/string.h>
+
 namespace lsp
 {
     namespace generic
     {
         void copy(float *dst, const float *src, size_t count)
         {
-            if (dst == src)
-                return;
-            while (count--)
-                *(dst++)    = *(src++);
+            memcpy(dst, src, count * sizeof(float));
         }
 
         void move(float *dst, const float *src, size_t count)
         {
-            if (dst == src)
-                return;
-            if (dst < src)
-            {
-                while (count--)
-                    *(dst++)    = *(src++);
-            }
-            else
-            {
-                dst += count;
-                src += count;
-                while (count--)
-                    *(--dst)    = *(--src);
-            }
+            memmove(dst, src, count * sizeof(float));
         }
 
         void fill(float *dst, float value, size_t count)
         {
-            while (count--)
-                *(dst++) = value;
+            for (size_t i=0; i<count; ++i)
+                dst[i]  = value;
         }
 
         void fill_zero(float *dst, size_t count)
         {
-            while (count--)
-                *(dst++) = 0.0f;
+            for (size_t i=0; i<count; ++i)
+                dst[i]  = 0.0f;
         }
 
         void fill_one(float *dst, size_t count)
         {
-            while (count--)
-                *(dst++) = 1.0f;
+            for (size_t i=0; i<count; ++i)
+                dst[i]  = 1.0f;
         }
 
         void fill_minus_one(float *dst, size_t count)
         {
-            while (count--)
-                *(dst++) = -1.0f;
+            for (size_t i=0; i<count; ++i)
+                dst[i]  = -1.0f;
         }
 
         void reverse1(float *dst, size_t count)
@@ -103,7 +89,7 @@ namespace lsp
             else
                 reverse1(dst, count);
         }
-    }
-}
+    } /* namespace generic */
+} /* namespace lsp */
 
 #endif /* PRIVATE_DSP_ARCH_GENERIC_COPY_H_ */

@@ -21,6 +21,7 @@
 
 #include <lsp-plug.in/common/types.h>
 #include <lsp-plug.in/common/cpuid.h>
+#include <lsp-plug.in/common/envconfig.h>
 
 #if defined(ARCH_ARM6) || defined(ARCH_ARM7)
     #include <private/dsp/exports.h>
@@ -61,8 +62,7 @@
         #include <private/dsp/arch/arm/neon-d32/graphics/colors.h>
         #include <private/dsp/arch/arm/neon-d32/graphics/effects.h>
         #include <private/dsp/arch/arm/neon-d32/graphics/pixelfmt.h>
-        #include <private/dsp/arch/arm/neon-d32/hmath/hdotp.h>
-        #include <private/dsp/arch/arm/neon-d32/hmath/hsum.h>
+        #include <private/dsp/arch/arm/neon-d32/hmath.h>
         #include <private/dsp/arch/arm/neon-d32/interpolation/linear.h>
         #include <private/dsp/arch/arm/neon-d32/mix.h>
         #include <private/dsp/arch/arm/neon-d32/pan.h>
@@ -77,11 +77,22 @@
 
     #define EXPORT2(function, export) \
     { \
+        TEST_EXPORT(neon_d32::export); \
         dsp::function                       = neon_d32::export; \
         dsp::LSP_DSP_LIB_MANGLE(function)   = neon_d32::export; \
-        TEST_EXPORT(neon_d32::export); \
     }
     #define EXPORT1(function)                   EXPORT2(function, function)
+
+    #define CEXPORT2(cond, function, export) \
+    { \
+        TEST_EXPORT(neon_d32::export); \
+        if (cond) \
+        { \
+            dsp::function                       = neon_d32::export; \
+            dsp::LSP_DSP_LIB_MANGLE(function)   = neon_d32::export; \
+        } \
+    }
+    #define CEXPORT1(cond, function)            CEXPORT2(cond, function, function)
 
     namespace lsp
     {
@@ -92,8 +103,10 @@
                 if ((f->hwcap[0] & (CPU_HWCAP0_VFPD32 | CPU_HWCAP0_NEON)) != (CPU_HWCAP0_VFPD32 | CPU_HWCAP0_NEON))
                     return;
 
-                EXPORT1(copy);
-                EXPORT1(move);
+                const bool use_own_copy = !env_check_enabled("LSP_DSP_STD_MEMCPY");
+
+                CEXPORT1(use_own_copy, copy);
+                CEXPORT1(use_own_copy, move);
                 EXPORT1(fill);
                 EXPORT1(fill_zero);
                 EXPORT1(fill_one);
@@ -341,6 +354,12 @@
                 EXPORT1(h_abs_dotp);
                 EXPORT1(h_sqr_dotp);
 
+                EXPORT1(moving_avg);
+                EXPORT1(moving_pavg);
+                EXPORT1(moving_mean_sqr);
+                EXPORT1(moving_mean_psqr);
+                EXPORT1(moving_rms);
+
                 EXPORT1(saturate);
                 EXPORT1(copy_saturated);
 
@@ -445,9 +464,11 @@
                 EXPORT1(mix_copy2);
                 EXPORT1(mix_copy3);
                 EXPORT1(mix_copy4);
+                EXPORT1(mix_copyn);
                 EXPORT1(mix_add2);
                 EXPORT1(mix_add3);
                 EXPORT1(mix_add4);
+                EXPORT1(mix_addn);
 
                 EXPORT1(depan_lin);
                 EXPORT1(depan_eqpow);

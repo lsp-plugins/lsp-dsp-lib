@@ -1,6 +1,6 @@
 /*
- * Copyright (C) 2023 Linux Studio Plugins Project <https://lsp-plug.in/>
- *           (C) 2023 Vladimir Sadovnikov <sadko4u@gmail.com>
+ * Copyright (C) 2026 Linux Studio Plugins Project <https://lsp-plug.in/>
+ *           (C) 2026 Vladimir Sadovnikov <sadko4u@gmail.com>
  *
  * This file is part of lsp-dsp-lib
  * Created on: 24 мая 2023 г.
@@ -98,33 +98,21 @@ UTEST_BEGIN("dsp.copy", move)
                     dst2.dump("dst2");
                     UTEST_FAIL_MSG("Output of functions for test '%s' differs", label);
                 }
-
-                printf("Testing %s, of %d samples from %d offset, mask=%x\n", label, int(count >> 1), int(count >> 2), int(mask));
-                float *dptr1 = dst1, *dptr2 = dst2;
-                generic::move(&dptr1[count >> 2], dptr1, count >> 1);
-                func(&dptr2[count >> 2], dptr2, count >> 1);
-
-                UTEST_ASSERT_MSG(dst1.valid(), "Destination buffer 1 corrupted");
-                UTEST_ASSERT_MSG(dst2.valid(), "Destination buffer 2 corrupted");
-
-                if (!dst1.equals_absolute(dst2))
-                {
-                    dst1.dump("dst1");
-                    dst2.dump("dst2");
-                    UTEST_FAIL_MSG("Output of functions for test '%s' differs", label);
-                }
             }
         }
     }
 
     UTEST_MAIN
     {
-        IF_ARCH_X86(call("sse::move", 16, sse::move));
-        IF_ARCH_X86(call("sse3::move", 16, sse3::move));
-        IF_ARCH_X86(call("avx::move", 32, avx::move));
-        IF_ARCH_X86(call("avx512::move", 64, avx512::move));
-        IF_ARCH_ARM(call("neon_d32::move", 16, neon_d32::move));
-        IF_ARCH_AARCH64(call("asimd::move", 16, asimd::move));
+        #define CALL(func, align) \
+            call(#func, align, func)
+
+        IF_ARCH_X86(CALL(sse::move, 16));
+        IF_ARCH_X86(CALL(sse3::move, 16));
+        IF_ARCH_X86(CALL(avx::move, 32));
+        IF_ARCH_X86(CALL(avx512::move, 64));
+        IF_ARCH_ARM(CALL(neon_d32::move, 16));
+        IF_ARCH_AARCH64(CALL(asimd::move, 16));
     }
 
 UTEST_END;

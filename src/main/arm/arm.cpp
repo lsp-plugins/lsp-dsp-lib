@@ -21,12 +21,14 @@
 
 #include <lsp-plug.in/common/types.h>
 #include <lsp-plug.in/common/cpuid.h>
+#include <lsp-plug.in/common/envconfig.h>
 
 #if defined(ARCH_ARM6) || defined(ARCH_ARM7)
 
 #include <private/dsp/exports.h>
 #include <lsp-plug.in/dsp/dsp.h>
 #include <lsp-plug.in/stdlib/math.h>
+#include <lsp-plug.in/stdlib/stdlib.h>
 #include <lsp-plug.in/stdlib/string.h>
 
 // Test framework
@@ -88,7 +90,8 @@ namespace lsp
             }
 
             // Initialize support of NEON functions with D-32 registers
-            neon_d32::dsp_init(f);
+            if (!env_check_enabled("LSP_DSP_NO_NEON"))
+                neon_d32::dsp_init(f);
         }
     } /* namespace arm */
 } /* namespace lsp */

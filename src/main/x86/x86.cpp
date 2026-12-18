@@ -22,13 +22,15 @@
 #include <lsp-plug.in/common/types.h>
 #include <lsp-plug.in/common/alloc.h>
 #include <lsp-plug.in/common/cpuid.h>
+#include <lsp-plug.in/common/envconfig.h>
 
 #ifdef ARCH_X86
     #include <private/dsp/exports.h>
     #include <lsp-plug.in/dsp/dsp.h>
     #include <lsp-plug.in/stdlib/math.h>
-    #include <lsp-plug.in/stdlib/string.h>
     #include <lsp-plug.in/stdlib/stdio.h>
+    #include <lsp-plug.in/stdlib/stdlib.h>
+    #include <lsp-plug.in/stdlib/string.h>
 
     #ifdef LSP_TESTING
         #include <lsp-plug.in/test-fw/test.h>
@@ -53,7 +55,7 @@
     {
         namespace sse
         {
-            extern void dsp_init(const cpuid_t *f);
+            extern void dsp_init(const cpuid_t *f, bool enable);
         }
 
         namespace sse2
@@ -110,6 +112,8 @@
             {
                 switch (ops)
                 {
+                    case FEAT_STD_MEMCPY:
+                        return env_check_enabled("LSP_DSP_STD_MEMCPY");
                     case FEAT_FAST_MOVS:
                         if (f->vendor == CPU_VENDOR_INTEL)
                         {
@@ -171,6 +175,17 @@
             }
             #define EXPORT1(function)                   EXPORT2(function, function)
 
+            #define CEXPORT2(cond, function, export) \
+            { \
+                TEST_EXPORT(x86::export); \
+                if (cond) \
+                { \
+                    dsp::function                       = x86::export; \
+                    dsp::LSP_DSP_LIB_MANGLE(function)   = x86::export; \
+                } \
+            }
+            #define CEXPORT1(cond, function)            CEXPORT2(cond, function, function)
+
             void dsp_init(const cpuid_t *f)
             {
                 // Save previous entry points
@@ -181,20 +196,40 @@
                 EXPORT1(start);
                 EXPORT1(finish);
 
-                EXPORT1(copy);
+                // Initialize extensions
+                const bool sse_on           = !env_check_enabled("LSP_DSP_NO_SSE");
+                const bool use_own_copy     = !feature_check(f, FEAT_STD_MEMCPY);
+
+                CEXPORT1(use_own_copy, copy);
                 EXPORT1(rgba32_to_bgra32);
                 EXPORT1(abgr32_to_bgra32);
                 EXPORT2(prgba32_set_alpha, pabc32_set_alpha);
                 EXPORT2(pbgra32_set_alpha, pabc32_set_alpha);
 
-                // Initialize extensions
-                sse::dsp_init(f);
-                sse2::dsp_init(f);
-                sse3::dsp_init(f);
-                sse4::dsp_init(f);
-                avx::dsp_init(f);
-                avx2::dsp_init(f);
-                avx512::dsp_init(f);
+                sse::dsp_init(f, sse_on);
+                if (sse_on)
+                {
+                    if (!env_check_enabled("LSP_DSP_NO_SSE2"))
+                    {
+                        sse2::dsp_init(f);
+                        if (!env_check_enabled("LSP_DSP_NO_SSE3"))
+                        {
+                            sse3::dsp_init(f);
+                            if (!env_check_enabled("LSP_DSP_NO_SSE4"))
+                                sse4::dsp_init(f);
+                        }
+                    }
+                }
+
+                if (!env_check_enabled("LSP_DSP_NO_AVX"))
+                {
+                    avx::dsp_init(f);
+                    if (!env_check_enabled("LSP_DSP_NO_AVX2"))
+                        avx2::dsp_init(f);
+                }
+
+                if (!env_check_enabled("LSP_DSP_NO_AVX512"))
+                    avx512::dsp_init(f);
             }
 
             #undef EXPORT1
