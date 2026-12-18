@@ -6,6 +6,8 @@
 * Fixed bugs in implementations of sign_minmax function (contributed by David Geldreich).
 * Introduced moving_avg, moving_mean_sqr and moving_rms functions for computing moving
   mean values.
+* Optimizations of several Lanczos resampling functions for SSE and AVX instruction set.
+* Introduced mix_copyn and mix_addn functions optimized for mixing variable number of audio channels.
 * DSP optimizations is now configurable via environment variables which can be set to logical
   '0', '1', 'off', 'on', 'no', 'yes', 'false', 'true' values. The list of variables:
   * LSP_DSP_NO_SSE disables optimizations for SSE instruction set and later SSE family instruction sets.
@@ -18,7 +20,6 @@
   * LSP_DSP_NO_ASIMD disables ASIMD optimizations for AArch64-based CPUs.
   * LSP_DSP_NO_NEON disables NEON optimizations for ARM32-based CPUs.
   * LSP_DSP_STD_MEMCPY utilizes standard memcpy functions instead own implementations for different instruction sets.
-  
 * Updated build scripts.
 
 === 1.1.2 ===
